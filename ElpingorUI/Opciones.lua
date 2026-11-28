@@ -29,7 +29,7 @@ local CVARS = {
     { "statusText",                    "1",   "números siempre visibles en vida y maná" },   -- 8 (21-11: a Sara no le salían)
     { "showTargetOfTarget",            "1",   "objetivo del objetivo" },
     { "nameplateShowSelf",             "0",   "sin la pantalla de recursos personal (la vida y la energía ya están en tu marco)" },
-    { "nameplateShowFriendlyPlayers",  "1",   "nombres de jugadores aliados con color de clase (EllesmereUI)" },
+    -- 28-11 (A1): nameplateShowFriendlyPlayers ya no se fuerza aquí; lo apaga una vez el Instalador (sinPlacasAmigas).
     { "nameplateShowOnlyNameForFriendlyPlayerUnits", "1", "aliados: solo el nombre, sin barra" },
     -- 7: Lueur usa el soft targeting y el juego ponía su icono encima: rombo en objetos y
     -- «?» repetido encima del PNJ de misión que tienes delante (Elpingor, 20-11).
@@ -67,7 +67,8 @@ end)
 -- barras azules vacías. Se vuelve a poner al entrar y tras cada pantalla de carga, fuera de combate.
 -- 18-11: lo mismo con los nombres de aliados en sí (nameplateShowFriendlyPlayers): se volvió a apagar
 -- y solo quedaban los nombres diminutos de Blizzard. Ahora se repone igual.
-local NOMBRES = { "nameplateShowFriendlyPlayers", "nameplateShowOnlyNameForFriendlyPlayerUnits" }
+-- 28-11 (A1): quitado nameplateShowFriendlyPlayers: chocaba con el Instalador, que las apaga una vez y respeta tu elección.
+local NOMBRES = { "nameplateShowOnlyNameForFriendlyPlayerUnits" }
 local nombres = CreateFrame("Frame")
 nombres:RegisterEvent("PLAYER_ENTERING_WORLD")
 nombres:RegisterEvent("PLAYER_REGEN_ENABLED")

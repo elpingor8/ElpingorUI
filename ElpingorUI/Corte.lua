@@ -30,8 +30,9 @@ local function Pintar(bar)
     local m = bar.eCorte
     if not m then return end
     local canal = bar.channeling
+    local u = bar.unit or bar.eUnit   -- eUnit: barras de EllesmereUI (no guardan unidad ni «channeling»)
+    if canal == nil and bar.eUnit and UnitChannelInfo then canal = UnitChannelInfo(bar.eUnit) and true or false end
     if Secreto(canal) then canal = false end
-    local u = bar.unit
     local amigo = type(u) == "string" and not Secreto(u) and UnitExists(u) and not UnitCanAttack("player", u)
     if not On() or canal or amigo then
         m.raya:Hide(); m.txt:Hide()
@@ -53,8 +54,9 @@ local function Pintar(bar)
     end
 end
 
-local function Enganchar(bar)
+local function Enganchar(bar, unit)
     if not bar or bar.eCorte or not bar.HookScript then return end
+    if unit then bar.eUnit = unit end
     local m = {}
     m.raya = bar:CreateTexture(nil, "OVERLAY", nil, 7)
     m.raya:SetColorTexture(1, 1, 1, 0.9)
@@ -73,12 +75,23 @@ local function Enganchar(bar)
     m.txt:Hide()
     bar.eCorte = m
     bar:HookScript("OnShow", Pintar)
-    bar:HookScript("OnUpdate", Pintar)
+    -- 28-11 (A4): antes se pintaba en cada fotograma de cada barra; ahora 20 veces por segundo basta.
+    local acum = 0
+    bar:HookScript("OnUpdate", function(self, dt)
+        acum = acum + (dt or 0)
+        if acum < 0.05 then return end
+        acum = 0
+        Pintar(self)
+    end)
 end
 
 local function EngancharMarcos()
     Enganchar(_G.TargetFrameSpellBar)
     Enganchar(_G.FocusFrameSpellBar)
+    -- 28-11 (A4): con los marcos de EllesmereUI la raya no salía (solo se enganchaba la barra de Blizzard).
+    local t, f = _G.EllesmereUIUnitFrames_Target, _G.EllesmereUIUnitFrames_Focus
+    if t and t.Castbar then Enganchar(t.Castbar, "target") end
+    if f and f.Castbar then Enganchar(f.Castbar, "focus") end
 end
 
 local function EngancharPlaca(unit)

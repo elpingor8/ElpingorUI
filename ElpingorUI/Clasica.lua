@@ -335,11 +335,16 @@ PegarIconoCC()
 local function SinBuffsArriba() return not (ElpingorUIDB and ElpingorUIDB.marcosBlizzard) end
 local buffs = CreateFrame("Frame")
 buffs:RegisterEvent("PLAYER_LOGIN")
-buffs:SetScript("OnEvent", function()
-    if not BuffFrame or not SinBuffsArriba() then return end
+buffs:RegisterEvent("PLAYER_REGEN_ENABLED")
+local escondido
+buffs:SetScript("OnEvent", function(self)
+    if not BuffFrame or not SinBuffsArriba() then self:UnregisterAllEvents(); return end
+    -- 28-11 (A7): en combate (p. ej. /reload peleando) SetParent puede dar error: se espera a salir.
+    if InCombatLockdown() then return end
     -- Solo :Hide() no bastaba (el juego la vuelve a enseñar): se cuelga de un marco escondido.
-    local escondido = CreateFrame("Frame"); escondido:Hide()
+    if not escondido then escondido = CreateFrame("Frame"); escondido:Hide() end
     BuffFrame:SetParent(escondido)
+    self:UnregisterAllEvents()
 end)
 
 -- /eclasica se queda como recordatorio (antes cambiaba de variante).

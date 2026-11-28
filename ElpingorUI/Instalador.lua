@@ -6,6 +6,13 @@
 
 local P = "|cff0cd29fElpingorUI|r: "
 
+-- 28-11 (A3): los datos (1,6 MB) viven en el addon aparte ElpingorUI_Datos, que solo se carga
+-- cuando hace falta (instalar o aplicar algo pendiente), no en cada inicio de sesión.
+local function Datos()
+    if not ElpingorUI_DATA and C_AddOns and C_AddOns.LoadAddOn then pcall(C_AddOns.LoadAddOn, "ElpingorUI_Datos") end
+    return ElpingorUI_DATA
+end
+
 -- Questie: el perfil que trae el instalador ya dice «migraciones hechas», así que en un PC nuevo
 -- Questie no crea sus tablas globales y falla al iniciar (lastKnownDailyReset nil). Las creamos antes.
 -- 21-11: Questie está en OptionalDeps, así que carga ANTES que ElpingorUI y su ADDON_LOADED ya pasó
@@ -69,9 +76,9 @@ do
     f:SetScript("OnEvent", function(self, _, name)
         if name ~= "ElpingorUI" then return end
         self:UnregisterAllEvents()
-        local D = ElpingorUI_DATA
-        local src = D and D.sv and D.sv["16-9"] and D.sv["16-9"].BetterBlizzFramesDB
         if not (ElpingorUIDB and ElpingorUIDB.instalado) or ElpingorUIDB.bbfElpingor1 then return end
+        local D = Datos()
+        local src = D and D.sv and D.sv["16-9"] and D.sv["16-9"].BetterBlizzFramesDB
         if type(src) ~= "table" or type(BetterBlizzFramesDB) ~= "table" then return end
         Merge(BetterBlizzFramesDB, src)
         ElpingorUIDB.bbfElpingor1 = true
@@ -341,6 +348,113 @@ local function AjustesFijos()
                 Poner(EllesmereUIDB.fonts)
                 for _, prof in pairs(EllesmereUIDB.profiles) do if type(prof) == "table" then Poner(prof.fonts) end end
             end
+            -- 27-11: auras junto al personaje siempre visibles (también fuera de combate y en mundo abierto) y una
+            -- tercera barra «Utilidad» debajo del personaje: sprint, carrerilla, aspectos, lobo fantasma, caída lenta...
+            -- Una vez por perfil: si alguien la cambia o la borra luego en /eui, se respeta.
+            ElpingorUIDB.barraUtilidad = ElpingorUIDB.barraUtilidad or {}
+            local UTILIDAD = {
+                2983, 8696, 11305,   -- Sprint
+                1850, 9821,          -- Carrerilla (druida)
+                5118, 13159,         -- Aspecto del guepardo / de la manada
+                2645,                -- Lobo fantasma
+                130, 1706,           -- Caída lenta / Levitar
+                131, 546, 5697,      -- Respiración acuática / Andar sobre el agua / Respiración inagotable
+                1044,                -- Bendición de libertad
+            }
+            for nombre, prof in pairs(EllesmereUIDB.profiles) do
+                local uf = type(prof) == "table" and type(prof.addons) == "table" and prof.addons.EllesmereUIUnitFrames
+                local pab = type(uf) == "table" and uf.playerAuraBars
+                local barras = type(pab) == "table" and pab.customBuffBars
+                if type(barras) == "table" and not ElpingorUIDB.barraUtilidad[nombre] then
+                    local modelo, hay
+                    for _, b in ipairs(barras) do
+                        if type(b) == "table" then
+                            if b.name == "Defensivos" or b.name == "Ofensivos" then
+                                b.visibility = "always"
+                                modelo = modelo or b
+                            elseif b.name == "Utilidad" then
+                                hay = true
+                            end
+                        end
+                    end
+                    if not hay then
+                        local u = {}
+                        if modelo then for k, v in pairs(modelo) do if type(v) ~= "table" then u[k] = v end end end
+                        local maxId = 0
+                        for _, b in ipairs(barras) do if type(b) == "table" and tonumber(b.id) then maxId = math.max(maxId, b.id) end end
+                        u.id = math.max(maxId + 1, tonumber(pab.nextBarId) or 1)
+                        pab.nextBarId = u.id + 1
+                        u.name = "Utilidad"
+                        u.enabled = true
+                        u.visibility = "always"
+                        u.showAllBuffs = false
+                        u.filters, u.ownOnlySpells = {}, {}
+                        u.spells = {}
+                        for i, id in ipairs(UTILIDAD) do u.spells[i] = id end
+                        u.growDirection = "CENTER_HORIZONTAL"
+                        u.iconSize = 26
+                        u.iconsPerRow, u.maxRows, u.maxTotal = 6, 1, 6
+                        u.pos = { point = "CENTER", relPoint = "CENTER", x = 0, y = -120, design = true }
+                        barras[#barras + 1] = u
+                    end
+                    ElpingorUIDB.barraUtilidad[nombre] = true
+                    n = n + 1
+                end
+            end
+            -- 28-11: buffos del marco del jugador solo de combate (una vez por perfil). Fuera los permanentes
+            -- (rastreos, auras, formas, monturas), los de grupo largos (Entereza, Marca, Intelecto, bendiciones...)
+            -- y comida, elixires y frascos. Se guarda cómo estaba: «/elpingor buffs» lo quita y lo vuelve a poner.
+            ElpingorUIDB.buffsCombate = ElpingorUIDB.buffsCombate or {}
+            ElpingorUIDB.buffsCombateCopia = ElpingorUIDB.buffsCombateCopia or {}
+            local function Copia(t)
+                if type(t) ~= "table" then return t end
+                local c = {} for k, v in pairs(t) do c[k] = v end return c
+            end
+            if ElpingorUIDB.buffsDevolver then
+                ElpingorUIDB.buffsDevolver = nil
+                ElpingorUIDB.buffsDevueltos = true
+                for nombre, prof in pairs(EllesmereUIDB.profiles) do
+                    local uf = type(prof) == "table" and type(prof.addons) == "table" and prof.addons.EllesmereUIUnitFrames
+                    local c = ElpingorUIDB.buffsCombateCopia[nombre]
+                    if type(uf) == "table" and type(uf.player) == "table" and type(c) == "table" then
+                        uf.player.buffShowAll = c.buffShowAll
+                        uf.player.buffHasDuration = c.buffHasDuration
+                        uf.player.buffBlacklist = Copia(c.buffBlacklist)
+                        n = n + 1
+                    end
+                end
+            else
+                local LARGOS = {}
+                if type(EllesmereUI.FOREVER_BUFF_FAMILIES) == "table" then
+                    for _, fam in pairs(EllesmereUI.FOREVER_BUFF_FAMILIES) do
+                        if type(fam) == "table" and type(fam.ids) == "table" then
+                            for _, id in ipairs(fam.ids) do LARGOS[id] = true end
+                        end
+                    end
+                end
+                local cons = type(EllesmereUI.BUFF_PRESET_IDS) == "table" and EllesmereUI.BUFF_PRESET_IDS.consumables
+                if type(cons) == "table" then for id in pairs(cons) do LARGOS[id] = true end end
+                for nombre, prof in pairs(EllesmereUIDB.profiles) do
+                    if type(prof) == "table" and not ElpingorUIDB.buffsCombate[nombre] and next(LARGOS) then
+                        prof.addons = prof.addons or {}
+                        prof.addons.EllesmereUIUnitFrames = prof.addons.EllesmereUIUnitFrames or {}
+                        local uf = prof.addons.EllesmereUIUnitFrames
+                        if type(uf.player) ~= "table" then uf.player = {} end
+                        local p = uf.player
+                        ElpingorUIDB.buffsCombateCopia[nombre] = {
+                            buffShowAll = p.buffShowAll, buffHasDuration = p.buffHasDuration,
+                            buffBlacklist = Copia(p.buffBlacklist),
+                        }
+                        -- «Has Duration» y «All Buffs» van por separado en EllesmereUI: con el primero, el segundo apagado.
+                        p.buffShowAll = false
+                        p.buffHasDuration = true
+                        if type(p.buffBlacklist) ~= "table" then p.buffBlacklist = {} end
+                        for id in pairs(LARGOS) do p.buffBlacklist[id] = true end
+                        ElpingorUIDB.buffsCombate[nombre] = true
+                        n = n + 1
+                    end
+                end
+            end
             -- 25-11: barra de tótems de EllesmereUI (iconos con su tiempo) encendida para el chamán, una vez por perfil.
             ElpingorUIDB.totems = ElpingorUIDB.totems or {}
             for nombre, prof in pairs(EllesmereUIDB.profiles) do
@@ -428,7 +542,8 @@ local function Puesto(clave)
 end
 
 local function AplicarPendiente()
-    local p, D = ElpingorUIDB and ElpingorUIDB.pendiente, ElpingorUI_DATA
+    local p = ElpingorUIDB and ElpingorUIDB.pendiente
+    local D = p and Datos()
     if not (p and D) then return 0 end
     local n = 0
     local sv = D.sv[ElpingorUIDB.pendientePantalla or "16-9"] or D.sv["16-9"]
@@ -553,8 +668,8 @@ end
 
 local function Instalar(pantalla, opc)
     if InCombatLockdown() then print(P .. "sal de combate para instalar.") return end
-    local D = ElpingorUI_DATA
-    if not D then print(P .. "faltan los datos del instalador (Datos.lua).") return end
+    local D = Datos()
+    if not D then print(P .. "faltan los datos del instalador (addon ElpingorUI_Datos).") return end
     ElpingorUIDB = ElpingorUIDB or {}
     if not ElpingorUIDB.copia then GuardarCopia() end   -- la copia es de lo que había ANTES de ElpingorUI
 
@@ -938,6 +1053,18 @@ SlashCmdList.ELPINGORUI = function(msg)
     if msg == "fix" or msg == "arreglar" then Arreglar()
     elseif msg == "marcos" then CambiarMarcos(not MarcosEUI())
     elseif msg == "barras" then CambiarBarras()
+    elseif msg == "buffs" then
+        -- 28-11: interruptor de la fila de buffos del marco: solo de combate <-> como estaba.
+        -- Se aplica al recargar, en AjustesFijos, antes de que EllesmereUI lea sus ajustes.
+        if InCombatLockdown() then print(P .. "sal de combate.") return end
+        local puestos = ElpingorUIDB.buffsCombate and next(ElpingorUIDB.buffsCombate) and not ElpingorUIDB.buffsDevueltos
+        if puestos then
+            ElpingorUIDB.buffsDevolver = true
+        else
+            ElpingorUIDB.buffsCombate, ElpingorUIDB.buffsDevueltos = nil, nil
+        end
+        Apuntar("fijos")
+        ReloadUI()
     else Abrir() end
 end
 

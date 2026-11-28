@@ -37,7 +37,19 @@ do
                 elseif type(v) == "string" and v:lower() == LETRA_VIEJA:lower() then t[k] = buena end
             end
         end
-        if type(EllesmereUIDB) == "table" then pcall(Cambiar, EllesmereUIDB, 0) end
+        -- 28-11 (A8): antes se recorría todo EllesmereUIDB (2,4 MB) en cada carga; ahora una sola vez
+        -- (marca letraArreglada1 en ElpingorUIDB, que solo existe al cargar ElpingorUI: por eso va en ADDON_LOADED).
+        local f = CreateFrame("Frame")
+        f:RegisterEvent("ADDON_LOADED")
+        f:SetScript("OnEvent", function(self, _, nombre)
+            if nombre ~= "ElpingorUI" then return end
+            self:UnregisterAllEvents()
+            ElpingorUIDB = ElpingorUIDB or {}
+            if ElpingorUIDB.letraArreglada1 then return end
+            if type(EllesmereUIDB) == "table" and pcall(Cambiar, EllesmereUIDB, 0) then
+                ElpingorUIDB.letraArreglada1 = true
+            end
+        end)
     end
 end
 

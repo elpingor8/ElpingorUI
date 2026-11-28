@@ -148,7 +148,9 @@ local buscador = CreateFrame("Frame")
 local acum2 = 0
 buscador:SetScript("OnUpdate", function(_, dt)
     acum2 = acum2 + dt
-    if acum2 < 1 then return end
+    -- 28-11 (A5): se busca cada 3 s (antes cada segundo) y, en cuanto se conoce el marco, se deja de
+    -- mirar: se le engancha OnShow y este buscador se apaga para siempre.
+    if acum2 < 3 then return end
     acum2 = 0
     if InCombatLockdown() then return end
     -- 21-11: ya se sabe su nombre (apuntado la primera vez): se usa directamente y no se busca más.
@@ -157,7 +159,12 @@ buscador:SetScript("OnUpdate", function(_, dt)
         if type(g) == "table" and g.IsForbidden and not g:IsForbidden() then refresco = g end
     end
     if refresco then
-        if refresco:IsShown() and not refresco:IsProtected() and not EnSuSitio(refresco) then Poner(refresco) end
+        local function Recolocar(r)
+            if not InCombatLockdown() and r:IsShown() and not r:IsProtected() and not EnSuSitio(r) then Poner(r) end
+        end
+        Recolocar(refresco)
+        if refresco.HookScript then refresco:HookScript("OnShow", Recolocar) end
+        buscador:SetScript("OnUpdate", nil)
         return
     end
     -- Con el mapa abierto no se busca (el aviso no sale ahí y el mapa ya pesa bastante).

@@ -19,6 +19,11 @@ local POR_CLASE = {
     DEATHKNIGHT = { 47528, 10 },
 }
 local ALT = { [72] = 12 }      -- Golpe con escudo (guerrero)
+-- 27-11: estos cortes son de talento o de mascota; no todos los de la clase lo tienen (un cura sagrado
+-- no tiene Silencio). Solo se enseñan si el jugador lo sabe o si al compañero se le ha visto usarlo.
+local DE_TALENTO = { PRIEST = true, WARLOCK = true, DRUID = true, PALADIN = true }
+local OTROS_RANGOS = { WARLOCK = { 19647 } }   -- Bloqueo de hechizo, rango 2
+local visto = {}                                -- GUID -> true cuando usó su corte de verdad
 
 local function Nombre(id)
     if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
@@ -82,6 +87,26 @@ local function Icono(unit)
     return b
 end
 
+local function Sabe(id)
+    if IsPlayerSpell then local ok, r = pcall(IsPlayerSpell, id); if ok and r then return true end end
+    if IsSpellKnown then
+        local ok, r = pcall(IsSpellKnown, id); if ok and r then return true end
+        ok, r = pcall(IsSpellKnown, id, true); if ok and r then return true end   -- de la mascota
+    end
+    return false
+end
+
+local function TieneCorte(unit, clase)
+    if not DE_TALENTO[clase] then return true end
+    local g = UnitGUID(unit)
+    if g and not Secreto(g) and visto[g] then return true end
+    if UnitIsUnit(unit, "player") then
+        if Sabe(POR_CLASE[clase][1]) then return true end
+        for _, id in ipairs(OTROS_RANGOS[clase] or {}) do if Sabe(id) then return true end end
+    end
+    return false
+end
+
 local function Colocar()
     for _, b in pairs(iconos) do b:Hide() end
     if not On() or not IsInGroup() or IsInRaid() then return end
@@ -89,7 +114,7 @@ local function Colocar()
     local quiero = {}
     for _, unit in ipairs(UNIDADES) do
         local _, clase = UnitClass(unit)
-        if UnitExists(unit) and clase and POR_CLASE[clase] then quiero[unit] = true end
+        if UnitExists(unit) and clase and POR_CLASE[clase] and TieneCorte(unit, clase) then quiero[unit] = true end
     end
     if not next(quiero) then return end
     local marcos = MarcosDe(quiero)
@@ -138,6 +163,7 @@ local function Lanzado(unit, spellID, n)
     if g and not Secreto(g) then
         if hasta[g] and hasta[g] > GetTime() + s - 1 then return end   -- ya contado (llegó por los dos lados)
         hasta[g] = GetTime() + s
+        if not visto[g] then visto[g] = true; Colocar() end            -- ahora sí se sabe que lo tiene
     end
     local b = iconos[unit]
     if b and b:IsShown() then
@@ -184,7 +210,7 @@ local function Recibido(texto, quien)
     end
 end
 
-local pendiente = false
+local pendiente, tarde = false, false
 local function ColocarLuego()
     if pendiente then return end
     pendiente = true
@@ -195,7 +221,9 @@ local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:RegisterEvent("GROUP_ROSTER_UPDATE")
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-ev:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "party1", "party2", "party3", "party4")
+-- 28-11 (A9): RegisterUnitEvent solo admite 2 unidades; con 5 se perdían party2-4. Se registra entero y se filtra.
+ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
+local GRUPO = { player = true, party1 = true, party2 = true, party3 = true, party4 = true }
 ev:RegisterEvent("CHAT_MSG_ADDON")
 -- 25-11: COMBAT_LOG_EVENT_UNFILTERED NO: en Forever es protegido (ADDON_ACTION_FORBIDDEN al registrarlo).
 ev:SetScript("OnEvent", function(_, event, unit, a2, spellID, a4)
@@ -208,13 +236,19 @@ ev:SetScript("OnEvent", function(_, event, unit, a2, spellID, a4)
         return
     end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
+        if not GRUPO[unit] then return end
         pcall(Lanzado, unit, spellID)
         if unit == "player" then pcall(Avisar, spellID) end   -- aunque /ekicks esté apagado: los demás lo quieren
         return
     end
     if event == "PLAYER_LOGIN" then Preparar() end
     ColocarLuego()
-    C_Timer.After(3, Colocar)   -- los marcos de grupo a veces se crean tarde
+    -- los marcos de grupo a veces se crean tarde. 28-11 (A2): una sola repasada a los 3 s aunque lleguen
+    -- muchos cambios de grupo seguidos (antes, una pasada por todos los marcos por cada evento).
+    if not tarde then
+        tarde = true
+        C_Timer.After(3, function() tarde = false; Colocar() end)
+    end
 end)
 
 SLASH_ELPINGORKICKS1 = "/ekicks"
