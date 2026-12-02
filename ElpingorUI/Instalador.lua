@@ -50,6 +50,7 @@ local OTROS = {   -- variable global -> addon que la usa
     { var = "Attune_DB",             addon = "Attune",                   grupo = "misiones" },
     { var = "BetterBlizzPlatesDB",   addon = "BetterBlizzPlates",        grupo = "interfaz" },   -- placas Skill Capped (20-11)
     { var = "DrpulseV2DB",           addon = "Drpulse",                  grupo = "bg" },         -- DR arriba de la placa
+    { var = "MiniAurasDB",           addon = "MiniAuras",                grupo = "bg" },         -- avisos del enemigo y auras en el retrato (01-12)
     { var = "BetterBlizzFramesDB",   addon = "BetterBlizzFrames",        grupo = "interfaz" },   -- BBF como el de Elpingor (21-11)
 }
 
@@ -103,26 +104,29 @@ local function Loaded(a) return C_AddOns.IsAddOnLoaded(a) end
 local NECESARIOS = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "BetterBlizzPlates",
     "EllesmereUIUnitFrames", "EllesmereUIRaidFrames", "EllesmereUIMinimap",
     "EllesmereUIChat", "Baganator", "Syndicator", "EllesmereUIDamageMeters", "EllesmereUIQoL", "BetterBlizzFrames",
-    "GearQuestForever" }                         -- 24-11: equipo para subir de nivel (más su módulo de clase, abajo)
+    "GearQuestForever",                          -- 24-11: equipo para subir de nivel (más su módulo de clase, abajo)
+    "Attune", "MiniAuras" }                      -- 01-12 (Elpingor): Attune se queda; MiniAuras para los avisos en PvP
 -- 24-11: Naowh Forever es la pieza principal (todos sus módulos); EllesmereUI se queda con lo que Naowh no tiene.
 local NECESARIOS_PREFIJOS = { "NaowhForever" }
 -- 22-11: bolsas con Baganator (por categorías); la de EllesmereUI pasa a SOBRAN.
 -- GlowingBars ya no sobra (18-11): vuelve a la lista, lo usan sus amigos guerreros.
-local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "MiniAuras", "oGlowClassic", "Leatrix_Maps",
-    "Details", "Bagnon", "BagBrother", "MiniCC", "EllesmereUIActionBars",
+-- 01-12: MiniAuras (y su puente MiniCC) y Attune salen de aquí: se usan. Fuera Leatrix Plus, What's Training y AtlasLoot.
+local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatrix_Maps",
+    "Details", "Bagnon", "BagBrother", "EllesmereUIActionBars",
     "ForeverProfessionMaster", "CraftProfit",   -- 18-11: los cubría Mastercraft; desde el 24-11, Naowh
     "EllesmereUIBags",                           -- 22-11: la cubre Baganator
     -- 24-11: lo que ya hace Naowh Forever (y el módulo de Naowh que lo hace)
     "ForeverDungeonJournal",                     -- Dungeon Journal
     "ForeverTrinketMenu",                        -- Gear & Trinkets
-    "Attune", "RareScanner", "HandyNotes", "HandyNotes_ForeverBooks",   -- Discovery
+    "RareScanner", "HandyNotes", "HandyNotes_ForeverBooks",   -- Discovery
     "Mastercraft", "Mastercraft_Inbox", "SkillUpForever",               -- Professions
     "Lueur", "ForeverLootSparkles",              -- Glimmer
     "ClassPetWatcher",                           -- aviso de mascota
     "Leatrix_Plus",                              -- sus automatismos los hace Naowh
+    "WhatsTraining",                             -- Training
     "EllesmereUIAuraBuffReminders", "EllesmereUIResourceBars",   -- recordatorio de bufos y swing timer de Naowh
     "EllesmereUIMythicTimer", "EllesmereUIQuickdraw" }           -- sin M+ en Forever; sin tecla
-local SOBRAN_PREFIJOS = { "Details_", "Bagnon_" }
+local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS" }
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
     ForeverProfessionMaster = "lo hace Naowh", CraftProfit = "lo hace Naowh",
     EllesmereUIBags = "bolsas con Baganator" }
@@ -164,7 +168,7 @@ local function PlanAddons()
     local function Sobra(a)
         if not visto[a] and Existe(a) and Encendido(a) then visto[a] = true; apagar[#apagar + 1] = a end
     end
-    local barrasEUI = ElpingorUIDB and ElpingorUIDB.barrasEUI
+    local barrasEUI = not (ElpingorUIDB and ElpingorUIDB.barrasEUI == false)   -- 01-12: EllesmereUI salvo que se elija Blizzard
     if barrasEUI then Falta("EllesmereUIActionBars") end
     for _, a in ipairs(SOBRAN) do
         if not (a == "EllesmereUIResourceBars" and not blizz) and not (a == "EllesmereUIActionBars" and barrasEUI) then Sobra(a) end
@@ -201,8 +205,8 @@ end
 --  demás se quedan con lo que Naowh no tiene. Todo se escribe en sus tablas y vale tras el ReloadUI.
 -------------------------------------------------------------------------------
 -- Ajustes que no dependen del perfil: también los pone /elpingor fix.
-local EUI_REPETIDOS = { "autoSellJunk", "quickLoot", "repairWarning", "autoRepair", "autoFillDelete",
-    "autoGossip", "hideScreenshotStatus", "talentAlertEnabled" }   -- los hace Naowh (vender, botín, reparar...)
+local EUI_REPETIDOS = { "quickLoot", "repairWarning", "autoRepair", "autoFillDelete",
+    "autoGossip", "hideScreenshotStatus", "talentAlertEnabled" }   -- los hace Naowh (botín, reparar...)
 local function AjustesFijos()
     local n = 0
     -- 25-11: sin placas de nombre de jugadores amigos (salía «nombre + icono de clase» flotando sobre el focus).
@@ -294,6 +298,12 @@ local function AjustesFijos()
     end
     if Loaded("EllesmereUI") and type(EllesmereUIDB) == "table" then
         for _, k in ipairs(EUI_REPETIDOS) do EllesmereUIDB[k] = false end
+        -- 01-12: los grises los vende EllesmereUI, que repite hasta vaciar; Naowh lo pide una sola vez y se quedaban
+        -- objetos sin vender. Una vez por módulo; luego se respeta lo que elija cada uno.
+        if Loaded("EllesmereUIQoL") and not ElpingorUIDB.ventaEUI then
+            ElpingorUIDB.ventaEUI = true
+            EllesmereUIDB.autoSellJunk = true
+        end
         for _, k in ipairs({ "lootFeed", "flightTimer" }) do
             if type(EllesmereUIDB[k]) ~= "table" then EllesmereUIDB[k] = {} end
             EllesmereUIDB[k].enabled = false
@@ -484,6 +494,29 @@ local function AjustesFijos()
         end
         n = n + 1
     end
+    -- 01-12: con la venta de EllesmereUI, ni Naowh (sellJunk) ni RestedXP venden grises; lo que marques como basura
+    -- en Naowh (scrapMarker) lo sigue vendiendo Naowh. Una vez por perfil.
+    if ElpingorUIDB.ventaEUI then
+        ElpingorUIDB.ventaUnica = ElpingorUIDB.ventaUnica or {}
+        local hechos = ElpingorUIDB.ventaUnica
+        if Loaded("NaowhForever") and type(NaowhForeverDB) == "table" and type(NaowhForeverDB.profiles) == "table" then
+            for nombre, prof in pairs(NaowhForeverDB.profiles) do
+                if not hechos["N:" .. tostring(nombre)] and type(prof) == "table" then
+                    hechos["N:" .. tostring(nombre)] = true
+                    if type(prof.qol) ~= "table" then prof.qol = {} end
+                    prof.qol.sellJunk = false
+                end
+            end
+        end
+        if Loaded("RXPGuides") and type(RXPSettings) == "table" and type(RXPSettings.profiles) == "table" then
+            for nombre, prof in pairs(RXPSettings.profiles) do
+                if not hechos["R:" .. tostring(nombre)] and type(prof) == "table" then
+                    hechos["R:" .. tostring(nombre)] = true
+                    prof.autoSellJunk = false
+                end
+            end
+        end
+    end
     -- ProcDoc necesita el Cooldown Manager del juego encendido; se queda funcionando pero invisible.
     -- (cdmShownByDefault: si falta, ProcDoc vuelve a enseñarlo al cargar.) Vale para toda la cuenta.
     if Loaded("ProcDoc") and type(ProcDocDB) == "table" then
@@ -507,6 +540,25 @@ do
             ElpingorUIDB = ElpingorUIDB or {}
             if ElpingorUIDB.instalado then pcall(AjustesFijos) end
         end
+    end)
+end
+
+-- 02-12 · EllesmereUI 10 saca en una instalación nueva su asistente de inicio y un aviso de la 10.0, y
+-- taparían a nuestro instalador. EllesmereUI ya cargó (OptionalDeps) y decidió en su ADDON_LOADED; la
+-- ventana sale después de PLAYER_LOGIN. Si ElpingorUI aún no está instalado, se cierra aquí: el perfil
+-- que importa nuestro instalador ya trae todo lo que el asistente iba a preguntar.
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("ADDON_LOADED")
+    f:SetScript("OnEvent", function(self, _, name)
+        if name ~= "ElpingorUI" then return end
+        self:UnregisterEvent("ADDON_LOADED")
+        if ElpingorUIDB and ElpingorUIDB.instalado then return end
+        local W = EllesmereUI and EllesmereUI._SetupWizard
+        if W and W.Settle and (EllesmereUI._setupWizardDue or EllesmereUI._styleChoicePending) then
+            pcall(W.Settle)
+        end
+        if type(EllesmereUIDB) == "table" then EllesmereUIDB.release10IntroShown = true end
     end)
 end
 
@@ -692,6 +744,7 @@ local function Instalar(pantalla, opc)
         print(P .. "no se pudo instalar: " .. table.concat(fallos, ", ") .. ". Haz una captura y mándasela a Elpingor.")
         return
     end
+    if ElpingorUIDB.barrasEUI == nil then ElpingorUIDB.barrasEUI = true end   -- 01-12 (Elpingor): barras de EllesmereUI de serie; false = eligió Blizzard
     if opc.addons then AplicarAddons() end
     -- 25-11: todo lo de los grupos marcados se pone ahora en los addons ya cargados; lo de los que se acaban
     -- de encender, en cuanto carguen tras la recarga (Pendientes)
@@ -1028,7 +1081,7 @@ local function CambiarBarras()
     local dlg = StaticPopup_Show("ELPINGORUI_MARCOS", texto)
     if dlg then
         dlg.data = function()
-            ElpingorUIDB.barrasEUI = aEUI or nil
+            ElpingorUIDB.barrasEUI = aEUI   -- false = Blizzard elegido a mano: se respeta al reinstalar
             if ElpingorUIDB.addonsPedido then
                 ElpingorUIDB.addonsPedido["EllesmereUIActionBars:on"] = nil
                 ElpingorUIDB.addonsPedido["EllesmereUIActionBars:off"] = nil

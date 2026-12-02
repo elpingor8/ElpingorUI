@@ -60,7 +60,7 @@ local function Addons()
     -- Lo que ya está bien deja de contar como pedido (por si un día hay que volver a pedirlo).
     for _, a in ipairs(ENCENDER) do if Loaded(a) then hecho[a .. ":on"] = nil end end
     for _, a in ipairs(APAGAR) do if Exists(a) and not Loaded(a) then hecho[a .. ":off"] = nil end end
-    if cambio then print(P .. "addons de la interfaz Clásica ajustados (BetterBlizzFrames, barras de Blizzard).") end
+    if cambio then print(P .. "addons de la interfaz Clásica ajustados.") end
     if #atascado > 0 then
         print(P .. "no he podido cambiar " .. table.concat(atascado, ", ") .. ". Míralo en el botón «AddOns» "
             .. "de la pantalla de personajes.")

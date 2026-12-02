@@ -1,7 +1,6 @@
 -- ElpingorUI · Kicks del grupo (Elpingor, 21-11): un icono a la derecha de cada marco de grupo con el
 -- corte de su clase (Patada, Zurrar, Contrahechizo, Choque de tierra...). Brillante = listo;
--- gris con el reloj girando = gastado. Se entera cuando alguien lo lanza (UNIT_SPELLCAST_SUCCEEDED).
--- Si el juego da el hechizo como valor secreto, ese uso no se ve (no se puede leer).
+-- gris con el reloj girando = gastado. El propio, al lanzarlo; los demás, por el medidor del juego (29-11).
 -- /ekicks enciende o apaga los iconos.
 
 local P = "|cff0cd29fElpingorUI|r: "
@@ -38,6 +37,26 @@ local function Preparar()
 end
 
 local function Secreto(v) return issecretvalue and issecretvalue(v) end
+-- 29-11: en mazmorra la clase puede llegar oculta; se guarda la última que se pudo leer de cada jugador.
+local claseDe = {}
+local function Clase(unit)
+    local g = UnitGUID(unit)
+    if Secreto(g) then g = nil end
+    local _, c = UnitClass(unit)
+    if c and not Secreto(c) then
+        if g then claseDe[g] = c end
+        return c
+    end
+    return g and claseDe[g] or nil
+end
+-- Registro corto (últimas 80 líneas) para saber qué pasó en la mazmorra: ElpingorUIDB.kicksLog.
+local function Apunta(t)
+    if not ElpingorUIDB then return end
+    local l = ElpingorUIDB.kicksLog or {}
+    ElpingorUIDB.kicksLog = l
+    l[#l + 1] = date("%d-%m %H:%M:%S") .. " " .. t
+    while #l > 80 do table.remove(l, 1) end
+end
 local function On() return not (ElpingorUIDB and ElpingorUIDB.kicksOff) end
 
 local iconos = {}      -- unidad -> frame
@@ -96,11 +115,21 @@ local function Sabe(id)
     return false
 end
 
+local MASCOTA = { player = "pet", party1 = "partypet1", party2 = "partypet2", party3 = "partypet3", party4 = "partypet4" }
+local function Manafago(unit)
+    local p = MASCOTA[unit]
+    if not (p and UnitExists(p)) then return false end
+    local g = UnitGUID(p)
+    if not g or Secreto(g) then return false end
+    return g:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)") == "417"
+end
+
 local function TieneCorte(unit, clase)
     if not DE_TALENTO[clase] then return true end
     local g = UnitGUID(unit)
     if g and not Secreto(g) and visto[g] then return true end
-    if UnitIsUnit(unit, "player") then
+    if clase == "WARLOCK" and unit ~= "player" and Manafago(unit) then return true end
+    if unit == "player" then
         if Sabe(POR_CLASE[clase][1]) then return true end
         for _, id in ipairs(OTROS_RANGOS[clase] or {}) do if Sabe(id) then return true end end
     end
@@ -113,15 +142,14 @@ local function Colocar()
     local UNIDADES = { "player", "party1", "party2", "party3", "party4" }
     local quiero = {}
     for _, unit in ipairs(UNIDADES) do
-        local _, clase = UnitClass(unit)
-        if UnitExists(unit) and clase and POR_CLASE[clase] and TieneCorte(unit, clase) then quiero[unit] = true end
+        local clase = UnitExists(unit) and Clase(unit)
+        if clase and POR_CLASE[clase] and TieneCorte(unit, clase) then quiero[unit] = true end
     end
     if not next(quiero) then return end
     local marcos = MarcosDe(quiero)
     for _, unit in ipairs(UNIDADES) do
         if quiero[unit] then
-            local _, clase = UnitClass(unit)
-            local info = POR_CLASE[clase]
+            local info = POR_CLASE[Clase(unit)]
             local marco = marcos[unit]
             if marco then
                 local b = Icono(unit)
@@ -152,12 +180,12 @@ end
 
 -- n = nombre del hechizo (o nil para sacarlo del id). Lo usan el evento del propio jugador y el registro
 -- de combate (aliados).
-local function Lanzado(unit, spellID, n)
-    if not n then
+local function Lanzado(unit, spellID, n, seg)
+    if not n and not seg then
         if Secreto(spellID) or not spellID then return end
         n = Nombre(spellID)
     end
-    local s = n and CD[n]
+    local s = seg or (n and CD[n])
     if not s then return end
     local g = UnitGUID(unit)
     if g and not Secreto(g) then
@@ -174,17 +202,92 @@ local function Lanzado(unit, spellID, n)
     end
 end
 
--- 25-11: el aviso de hechizo lanzado de los ALIADOS no llegaba bien (el icono salía pero no contaba). El
--- registro de combate sí trae sus patadas: se busca qué compañero es por su GUID.
-local function DelRegistro()
-    local _, sub, _, srcGUID, _, _, _, _, _, _, _, spellID, spellName = CombatLogGetCurrentEventInfo()
-    if sub ~= "SPELL_CAST_SUCCESS" or not srcGUID or Secreto(srcGUID) or Secreto(spellName) then return end
-    if not (spellName and CD[spellName]) then return end
+-- 29-11: en combate de mazmorra el juego oculta quién lanza qué, pero su medidor de daño sí lleva la lista de
+-- interrupciones de cada jugador (la lista se lee; el número puede venir oculto).
+--  · la lista o el número de alguien crece -> ese ha cortado;
+--  · no crece nada pero se cortó un lanzamiento -> si solo UNO de los que ya cortaron lo tiene listo, es él;
+--    si hay dudas, no se adivina.
+local DM = C_DamageMeter
+local INT = Enum and Enum.DamageMeterType and Enum.DamageMeterType.Interrupts
+local CUR = Enum and Enum.DamageMeterSessionType and Enum.DamageMeterSessionType.Current
+local HAY = DM and DM.GetCombatSessionSourceFromType and INT and CUR and true or false
+local base = {}                       -- GUID (jugador o mascota) -> { n, total }
+local miCorte, tSube, tCorta = -9, -9, -9
+local VENTANA = 0.25
+
+local function Leer(g)
+    local ok, d = pcall(DM.GetCombatSessionSourceFromType, CUR, INT, g)
+    if not ok or Secreto(d) then return nil end
+    if type(d) ~= "table" then return 0, 0 end
+    local l, t = d.combatSpells, d.totalAmount
+    if Secreto(l) then return nil end
+    if Secreto(t) or type(t) ~= "number" then t = nil end
+    return type(l) == "table" and #l or 0, t
+end
+
+-- Todas las fuentes de los compañeros: f(unidad, GUID)
+local function Fuentes(f)
     for i = 1, 4 do
         local u = "party" .. i
-        local g = UnitGUID(u)
-        if g and not Secreto(g) and g == srcGUID then Lanzado(u, spellID, spellName) return end
+        if UnitExists(u) then
+            local g = UnitGUID(u)
+            if g and not Secreto(g) then f(u, g) end
+            local p = MASCOTA[u]
+            if UnitExists(p) and Clase(u) == "WARLOCK" then
+                g = UnitGUID(p)
+                if g and not Secreto(g) then f(u, g) end
+            end
+        end
     end
+end
+
+local function Cuenta(u, como)
+    local clase = Clase(u)
+    local info = clase and POR_CLASE[clase]
+    Apunta("corte de " .. u .. " " .. tostring(clase) .. " (" .. como .. ")")
+    if info then Lanzado(u, info[1], nil, info[2]) end
+end
+
+-- Punto de partida de una pelea nueva. forzar: se olvida todo lo anterior.
+local function Rebase(forzar)
+    if not HAY then return end
+    if forzar then wipe(base) end
+    Fuentes(function(_, g)
+        local n, t = Leer(g)
+        local b = base[g]
+        if n and (not b or n < b.n or (t and b.t and t < b.t)) then base[g] = { n = n, t = t } end
+    end)
+end
+
+local function Repetido()
+    if math.abs(tSube - tCorta) > VENTANA then return end
+    tSube, tCorta = -9, -9
+    local ahora, quien, cuantos = GetTime(), nil, 0
+    if ahora - miCorte < 1 then return end            -- ha sido el mío
+    local contado = {}
+    Fuentes(function(u, g)
+        local b = base[g]
+        local pg = UnitGUID(u)
+        local fin = pg and not Secreto(pg) and hasta[pg]
+        if b and b.n > 0 and not contado[u] and not (fin and fin > ahora + 1.5) then
+            contado[u] = true; quien = u; cuantos = cuantos + 1
+        end
+    end)
+    if cuantos == 1 then Cuenta(quien, "repetido") else Apunta("corte sin dueño claro (" .. cuantos .. " posibles)") end
+end
+
+local function Medidor()
+    if not HAY or not IsInGroup() or IsInRaid() then return end
+    local crecio = false
+    Fuentes(function(u, g)
+        local n, t = Leer(g)
+        if not n then return end
+        local b = base[g]
+        base[g] = { n = n, t = t }
+        if b and (n > b.n or (t and b.t and t > b.t)) then crecio = true; Cuenta(u, "medidor") end
+    end)
+    if crecio then tSube, tCorta = -9, -9
+    else tSube = GetTime(); Repetido() end
 end
 
 -- 27-11: el juego no siempre avisa de las patadas de los aliados. Como todos llevan ElpingorUI, cada uno
@@ -196,7 +299,8 @@ local function Avisar(spellID)
     local n = Nombre(spellID)
     if not (n and CD[n]) or not IsInGroup() or IsInRaid() then return end
     local canal = IsInGroup(LE_PARTY_CATEGORY_INSTANCE) and "INSTANCE_CHAT" or "PARTY"
-    pcall(C_ChatInfo.SendAddonMessage, PREFIJO, tostring(spellID), canal)
+    local ok, res = pcall(C_ChatInfo.SendAddonMessage, PREFIJO, tostring(spellID), canal)
+    if ok and not Secreto(res) and type(res) == "number" and res ~= 0 then Apunta("mensaje de corte no enviado: " .. res) end
 end
 local function Recibido(texto, quien)
     local id = tonumber(texto)
@@ -226,22 +330,43 @@ ev:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED")
 local GRUPO = { player = true, party1 = true, party2 = true, party3 = true, party4 = true }
 ev:RegisterEvent("CHAT_MSG_ADDON")
 -- 25-11: COMBAT_LOG_EVENT_UNFILTERED NO: en Forever es protegido (ADDON_ACTION_FORBIDDEN al registrarlo).
+if HAY then
+    for _, e in ipairs({ "DAMAGE_METER_COMBAT_SESSION_UPDATED", "DAMAGE_METER_CURRENT_SESSION_UPDATED",
+        "DAMAGE_METER_RESET", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_PET" }) do pcall(ev.RegisterEvent, ev, e) end
+end
+local ultimoFallo
+local function Seguro(f, ...)
+    local ok, err = pcall(f, ...)
+    if not ok and not Secreto(err) and tostring(err) ~= ultimoFallo then ultimoFallo = tostring(err); Apunta("ERROR " .. ultimoFallo) end
+end
 ev:SetScript("OnEvent", function(_, event, unit, a2, spellID, a4)
-    if event == "COMBAT_LOG_EVENT_UNFILTERED" then
-        if IsInGroup() and On() then pcall(DelRegistro) end
+    if event == "DAMAGE_METER_COMBAT_SESSION_UPDATED" then   -- unit = tipo de medidor
+        if not Secreto(unit) and unit == INT and On() then Seguro(Medidor) end
+        return
+    elseif event == "DAMAGE_METER_CURRENT_SESSION_UPDATED" then Seguro(Rebase) return
+    elseif event == "DAMAGE_METER_RESET" then Seguro(Rebase, true) return
+    elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
+        if not Secreto(unit) and type(unit) == "string" and unit:find("^nameplate") and IsInGroup() and On() then
+            tCorta = GetTime(); Seguro(Repetido)
+        end
+        return
+    elseif event == "UNIT_PET" then
+        if not Secreto(unit) and GRUPO[unit] and Clase(unit) == "WARLOCK" then ColocarLuego() end
         return
     end
     if event == "CHAT_MSG_ADDON" then   -- unit = prefijo, a2 = texto, a4 = quién lo manda
-        if unit == PREFIJO and On() then pcall(Recibido, a2, a4) end
+        if not Secreto(unit) and unit == PREFIJO and On() then pcall(Recibido, a2, a4) end
         return
     end
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
-        if not GRUPO[unit] then return end
+        if Secreto(unit) or not GRUPO[unit] then return end
+        if unit == "player" and spellID and not Secreto(spellID) and CD[Nombre(spellID) or ""] then miCorte = GetTime() end
         pcall(Lanzado, unit, spellID)
         if unit == "player" then pcall(Avisar, spellID) end   -- aunque /ekicks esté apagado: los demás lo quieren
         return
     end
     if event == "PLAYER_LOGIN" then Preparar() end
+    Seguro(Rebase)
     ColocarLuego()
     -- los marcos de grupo a veces se crean tarde. 28-11 (A2): una sola repasada a los 3 s aunque lleguen
     -- muchos cambios de grupo seguidos (antes, una pasada por todos los marcos por cada evento).
@@ -256,13 +381,14 @@ SlashCmdList.ELPINGORKICKS = function(msg)
     if msg == "prueba" then
         for _, unit in ipairs({ "player", "party1", "party2", "party3", "party4" }) do
             if UnitExists(unit) then
-                local _, clase = UnitClass(unit)
+                local clase = Clase(unit)
                 local m = MarcoDe(unit)
                 print(P .. unit .. " " .. tostring(clase) .. " -> " .. (m and (m:GetName() or tostring(m)) or "SIN MARCO")
                     .. (iconos[unit] and iconos[unit]:IsShown() and " (icono visible)" or ""))
             end
         end
-        print(P .. "en grupo: " .. tostring(IsInGroup()) .. ", banda: " .. tostring(IsInRaid()) .. ", nombres: " .. tostring(next(CD) ~= nil) .. ", encendido: " .. tostring(On()))
+        print(P .. "en grupo: " .. tostring(IsInGroup()) .. ", banda: " .. tostring(IsInRaid()) .. ", nombres: " .. tostring(next(CD) ~= nil) .. ", encendido: " .. tostring(On())
+            .. ", medidor: " .. tostring(HAY))
         local ok, err = pcall(Colocar)
         if not ok then print(P .. "error al colocar los kicks: " .. tostring(err)) end
         return

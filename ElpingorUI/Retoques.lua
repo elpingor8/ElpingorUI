@@ -510,8 +510,6 @@ end)
 --  antes (orden alfabético) y su tabla guardada ya está puesta, así que el addon lee esto desde el principio.
 --   · Mastercraft: sin sus puntos de recolección (los pone GatherLite, con todos los del juego) y sin las
 --     líneas de precio de Auctionator en el tooltip (Mastercraft ya enseña el precio, el más reciente de los dos).
---   · What's Training: sin su pestaña de profesiones (recetas y de dónde salen: lo hace el Codex de Mastercraft);
---     se queda para los hechizos de clase.
 -------------------------------------------------------------------------------
 local AJUSTES_PROF = {
     Mastercraft = function(m)
@@ -521,7 +519,6 @@ local AJUSTES_PROF = {
         s.settings.nodesWhen = "never"
         s.settings.hideAuctionatorTips = true
     end,
-    WhatsTraining = function() _G.WT_HideProfessionTab = true end,
 }
 local prof = CreateFrame("Frame")
 prof:RegisterEvent("ADDON_LOADED")
