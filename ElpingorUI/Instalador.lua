@@ -110,7 +110,7 @@ local NECESARIOS = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", 
 local NECESARIOS_PREFIJOS = { "NaowhForever" }
 -- 22-11: bolsas con Baganator (por categorías); la de EllesmereUI pasa a SOBRAN.
 -- GlowingBars ya no sobra (18-11): vuelve a la lista, lo usan sus amigos guerreros.
--- 01-12: MiniAuras (y su puente MiniCC) y Attune salen de aquí: se usan. Fuera Leatrix Plus, What's Training y AtlasLoot.
+-- 01-12: MiniAuras y Attune salen de aquí: se usan (MiniCC vuelve el 04-12: el puente ya no hace falta). Fuera Leatrix Plus, What's Training y AtlasLoot.
 local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatrix_Maps",
     "Details", "Bagnon", "BagBrother", "EllesmereUIActionBars",
     "ForeverProfessionMaster", "CraftProfit",   -- 18-11: los cubría Mastercraft; desde el 24-11, Naowh
@@ -125,7 +125,10 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     "Leatrix_Plus",                              -- sus automatismos los hace Naowh
     "WhatsTraining",                             -- Training
     "EllesmereUIAuraBuffReminders", "EllesmereUIResourceBars",   -- recordatorio de bufos y swing timer de Naowh
-    "EllesmereUIMythicTimer", "EllesmereUIQuickdraw" }           -- sin M+ en Forever; sin tecla
+    "EllesmereUIMythicTimer", "EllesmereUIQuickdraw",            -- sin M+ en Forever; sin tecla
+    -- 04-12 (revisión de addons, su «Limpieza segura»): QuestieTrace solo recoge datos para Questie,
+    -- BlizzMove_Debug es de depuración, MiniCC ya solo es el puente de ajustes de MiniAuras y ProcDoc, fuera.
+    "QuestieTrace", "BlizzMove_Debug", "MiniCC", "ProcDoc" }
 local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS" }
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
     ForeverProfessionMaster = "lo hace Naowh", CraftProfit = "lo hace Naowh",
@@ -303,6 +306,13 @@ local function AjustesFijos()
         if Loaded("EllesmereUIQoL") and not ElpingorUIDB.ventaEUI then
             ElpingorUIDB.ventaEUI = true
             EllesmereUIDB.autoSellJunk = true
+        end
+        -- 04-12 (v65, BG del 3-12): sin los errores rojos («Not enough energy», «Out of range»…) encima de las
+        -- placas; EllesmereUI deja los importantes (bolsa llena). Es global, no viaja en los códigos de perfil.
+        -- Una vez por cuenta; luego se respeta lo que elija cada uno.
+        if Loaded("EllesmereUIQoL") and not ElpingorUIDB.erroresEUI then
+            ElpingorUIDB.erroresEUI = true
+            EllesmereUIDB.hideErrorMessages = true
         end
         for _, k in ipairs({ "lootFeed", "flightTimer" }) do
             if type(EllesmereUIDB[k]) ~= "table" then EllesmereUIDB[k] = {} end

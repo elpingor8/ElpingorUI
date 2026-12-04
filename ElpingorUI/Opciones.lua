@@ -9,7 +9,7 @@
 -- 3.0 (lo aprendido de Skill Capped, ver el curso PvP en Obsidian):
 --   autoSelfCast 1, lossOfControl 1, stopAutoAttackOnTargetChange 0, cámara lejos (2,6) y sin
 --   reajuste, temblores al 25 %, sin burbujas de chat y sin voz de errores.
-local VERSION = 8  -- 8: números de vida y maná siempre visibles (statusText); 7: sin iconos del soft targeting; 4: objetivo del objetivo; 5: fuera la pantalla de recursos personal; 6: nombres de aliados de EllesmereUI
+local VERSION = 9  -- 9: sin el texto grande de honor en el centro (BG del 3-12); 8: números de vida y maná siempre visibles (statusText); 7: sin iconos del soft targeting; 4: objetivo del objetivo; 5: fuera la pantalla de recursos personal; 6: nombres de aliados de EllesmereUI
 local CVARS = {
     { "showSwingTimer",     "0", "barra de ataque de Blizzard oculta" },
     { "deselectOnClick",    "0", "objetivo fijo (un clic en el suelo no lo quita)" },
@@ -35,6 +35,9 @@ local CVARS = {
     -- «?» repetido encima del PNJ de misión que tienes delante (Elpingor, 20-11).
     { "SoftTargetIconGameObject",      "0",   "sin el rombo encima de los objetos" },
     { "SoftTargetIconInteract",        "0",   "sin el icono repetido encima de los PNJ" },
+    -- 9 (04-12, su «Sí, los 4»): «Private (2 Honor)» salía enorme en el centro y tapaba al enemigo.
+    -- Es el texto de combate de Blizzard (ningún addon lo pinta); el honor sigue saliendo en el chat.
+    { "floatingCombatTextHonorGains",  "0",   "sin el texto grande de honor en el centro" },
 }
 
 local function Apply()
