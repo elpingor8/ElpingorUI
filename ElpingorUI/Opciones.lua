@@ -170,11 +170,63 @@ local function AligerarOpenMap()
         print("|cff0cd29fElpingorUI|r: OpenMap aligerado (sin teselas del minimapa, sin misiones repetidas con Questie y menos iconos de ciudad).")
     end)
 end
+-- Ciudad sin iconos dobles (12-12, con su sí): el mapa de ciudad de Naowh (NaowhForever_QoL, «townMap»)
+-- y los «Townsfolk» de OpenMap pintaban los mismos vendedores, entrenadores, banco y subastas: cada uno
+-- salía dos veces. Se queda el de Naowh (trae más: comida, componentes, munición, buzones y horarios de
+-- barcos y zepelines) y se apagan los de OpenMap. UNA vez por cuenta, solo si Naowh pinta la ciudad; si
+-- luego alguien los vuelve a encender en el menú de OpenMap, se respeta.
+local function NaowhPintaCiudad()
+    if not C_AddOns.IsAddOnLoaded("NaowhForever_QoL") then return false end
+    local db = _G.NaowhForeverDB
+    if type(db) == "table" and type(db.profiles) == "table" then
+        for _, prof in pairs(db.profiles) do
+            if type(prof) == "table" and type(prof.qol) == "table" and prof.qol.townMap == false then return false end
+        end
+    end
+    return true
+end
+local function CiudadSinDobles()
+    ElpingorUIDB = ElpingorUIDB or {}
+    if ElpingorUIDB.openMapCiudad1 or type(OpenMapDB) ~= "table" or not NaowhPintaCiudad() then return end
+    OpenMapDB.worldmap = type(OpenMapDB.worldmap) == "table" and OpenMapDB.worldmap or {}
+    local tf = OpenMapDB.worldmap.townsfolk
+    if type(tf) == "table" then
+        for k, v in pairs(tf) do
+            if k ~= "profSplit" and v == true then tf[k] = false end
+        end
+    end
+    ElpingorUIDB.openMapCiudad1 = true
+end
+-- Pueblos con vendedores (13-12): sin los Townsfolk de OpenMap, los pueblos (Bloodhoof, Crossroads…) se
+-- quedaban sin vendedores ni instructores, porque Naowh trae «Vendors & Trainers Only in Cities»
+-- (townCapitalsOnly) encendido y «Other Vendors» (townVendors) apagado. Se cambian los dos UNA vez por
+-- perfil de Naowh, solo donde se apagaron los de OpenMap; si alguien los vuelve a cambiar en «Town Pins», se respeta.
+local function PueblosConVendedores()
+    ElpingorUIDB = ElpingorUIDB or {}
+    if not ElpingorUIDB.openMapCiudad1 or not C_AddOns.IsAddOnLoaded("NaowhForever_QoL") then return end
+    local db = _G.NaowhForeverDB
+    if type(db) ~= "table" or type(db.profiles) ~= "table" then return end
+    ElpingorUIDB.pueblosVendedores = ElpingorUIDB.pueblosVendedores or {}
+    for nombre, prof in pairs(db.profiles) do
+        local clave = tostring(nombre)
+        if not ElpingorUIDB.pueblosVendedores[clave] and type(prof) == "table" then
+            ElpingorUIDB.pueblosVendedores[clave] = true
+            if type(prof.qol) ~= "table" then prof.qol = {} end
+            prof.qol.townCapitalsOnly = false
+            prof.qol.townVendors = true
+        end
+    end
+end
 local om = CreateFrame("Frame")
 om:RegisterEvent("ADDON_LOADED")
-om:SetScript("OnEvent", function(self, _, name)
-    if name == "OpenMap" or (name == "ElpingorUI" and C_AddOns.IsAddOnLoaded("OpenMap")) then
+om:RegisterEvent("PLAYER_LOGIN")
+om:SetScript("OnEvent", function(self, event, name)
+    if event == "PLAYER_LOGIN" then
+        -- aquí ya están cargadas las variables de Naowh y OpenMap, vaya en el orden que vaya
+        pcall(PueblosConVendedores)
+    elseif name == "OpenMap" or (name == "ElpingorUI" and C_AddOns.IsAddOnLoaded("OpenMap")) then
         pcall(AligerarOpenMap)
+        pcall(CiudadSinDobles)
     end
 end)
 
@@ -217,3 +269,17 @@ SlashCmdList.ELPINGORCOLA = function()
         Cola(true)
     end
 end
+
+-- 04-12 (su «Las dos»): copias de seguridad automáticas de EllesmereUI con todos los perfiles,
+-- UNA vez. Si luego las apagas en Ajustes generales, se respeta.
+local copias = CreateFrame("Frame")
+copias:RegisterEvent("PLAYER_LOGIN")
+copias:SetScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    ElpingorUIDB = ElpingorUIDB or {}
+    if ElpingorUIDB.euiCopias or type(EllesmereUIDB) ~= "table" then return end
+    if EllesmereUIDB.profileBackupsEnabled == nil then EllesmereUIDB.profileBackupsEnabled = true end
+    if EllesmereUIDB.profileBackupsAllProfiles == nil then EllesmereUIDB.profileBackupsAllProfiles = true end
+    ElpingorUIDB.euiCopias = true
+    print("|cff0cd29fElpingorUI|r: copias automáticas de EllesmereUI activadas (todos los perfiles).")
+end)

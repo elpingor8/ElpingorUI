@@ -127,8 +127,9 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     "EllesmereUIAuraBuffReminders", "EllesmereUIResourceBars",   -- recordatorio de bufos y swing timer de Naowh
     "EllesmereUIMythicTimer", "EllesmereUIQuickdraw",            -- sin M+ en Forever; sin tecla
     -- 04-12 (revisión de addons, su «Limpieza segura»): QuestieTrace solo recoge datos para Questie,
-    -- BlizzMove_Debug es de depuración, MiniCC ya solo es el puente de ajustes de MiniAuras y ProcDoc, fuera.
-    "QuestieTrace", "BlizzMove_Debug", "MiniCC", "ProcDoc" }
+    -- BlizzMove_Debug es de depuración y MiniCC ya solo es el puente de ajustes de MiniAuras.
+    -- 11-12: ProcDoc se queda (decisión suya): ya no se apaga.
+    "QuestieTrace", "BlizzMove_Debug", "MiniCC" }
 local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS" }
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
     ForeverProfessionMaster = "lo hace Naowh", CraftProfit = "lo hace Naowh",
@@ -524,6 +525,82 @@ local function AjustesFijos()
                     hechos["R:" .. tostring(nombre)] = true
                     prof.autoSellJunk = false
                 end
+            end
+        end
+    end
+    -- 12-12: los «Vendor Treasures» de RestedXP doblan a los vendedores del mapa de ciudad de Naowh
+    -- (bolsita bajo cada vendedor). Se apagan una vez por perfil; si alguien los vuelve a encender, se quedan.
+    if Loaded("RXPGuides") and type(RXPSettings) == "table" and type(RXPSettings.profiles) == "table" then
+        ElpingorUIDB.vendorTreasures = ElpingorUIDB.vendorTreasures or {}
+        for nombre, prof in pairs(RXPSettings.profiles) do
+            if not ElpingorUIDB.vendorTreasures[tostring(nombre)] and type(prof) == "table" then
+                ElpingorUIDB.vendorTreasures[tostring(nombre)] = true
+                prof.enableVendorTreasure = false
+            end
+        end
+    end
+    -- 12-12 (revisión del vídeo de mazmorra): el «Run Panel» de Naowh en una línea (compacto) para que no
+    -- llene el lado derecho en combate, y fuera el letrero grande de talentos de Naowh (Blizzard ya avisa con
+    -- su bocadillo). Una vez por perfil; si alguien lo cambia luego en /nf, se respeta.
+    if Loaded("NaowhForever") and type(NaowhForeverDB) == "table" and type(NaowhForeverDB.profiles) == "table" then
+        ElpingorUIDB.revisionVideo = ElpingorUIDB.revisionVideo or {}
+        for nombre, prof in pairs(NaowhForeverDB.profiles) do
+            local clave = "N:" .. tostring(nombre)
+            if not ElpingorUIDB.revisionVideo[clave] and type(prof) == "table" then
+                ElpingorUIDB.revisionVideo[clave] = true
+                if type(prof.journal) ~= "table" then prof.journal = {} end
+                prof.journal.runCompact = true
+                if type(prof.qol) ~= "table" then prof.qol = {} end
+                prof.qol.talentPoints = false
+            end
+        end
+        -- 12-12: la «Journey Card» de Naowh (tiempo de viaje a la misión) se queda clavada dentro de las mazmorras,
+        -- donde no puede recalcular (en el vídeo, «2:05» durante 40 minutos). Fuera la tarjeta; la ruta sigue en el
+        -- mapa y el minimapa. Una vez por perfil; si alguien la vuelve a encender en /nf, se queda.
+        for nombre, prof in pairs(NaowhForeverDB.profiles) do
+            local clave = "J:" .. tostring(nombre)
+            if not ElpingorUIDB.revisionVideo[clave] and type(prof) == "table" then
+                ElpingorUIDB.revisionVideo[clave] = true
+                if type(prof.journeys) ~= "table" then prof.journeys = {} end
+                prof.journeys.card = false
+            end
+        end
+    end
+    -- 12-12: la lista de misiones es la de Questie, para siempre (su «Questie se queda… es mucho mejor que el de
+    -- Blizzard»). Con ella encendida, Questie esconde la de Blizzard (la que viste EllesmereUI), que si no sale
+    -- arriba, encima del minimapa. La «cabecera vacía» de las mazmorras es Questie encogiéndose dentro
+    -- (minimizeTrackerInInstances), no un fallo. Un rato de ese día se apagó con la marca «Q:»: donde esté esa
+    -- marca, se vuelve a encender una vez («Q2:»). Si alguien la apaga a mano después, se respeta.
+    if Loaded("Questie") and type(QuestieConfig) == "table" and type(QuestieConfig.profiles) == "table" then
+        ElpingorUIDB.revisionVideo = ElpingorUIDB.revisionVideo or {}
+        for nombre, prof in pairs(QuestieConfig.profiles) do
+            local clave = "Q2:" .. tostring(nombre)
+            if not ElpingorUIDB.revisionVideo[clave] and type(prof) == "table" then
+                ElpingorUIDB.revisionVideo[clave] = true
+                if ElpingorUIDB.revisionVideo["Q:" .. tostring(nombre)] and prof.trackerEnabled == false then
+                    prof.trackerEnabled = true
+                end
+            end
+        end
+    end
+    -- 12-12: nombres cortados. En el jugador y el objetivo el nombre va encima de la barra, pero EllesmereUI le
+    -- resta el hueco de la vida («631 | 9%») como si fueran en la misma línea: «Width %» al máximo (200).
+    -- En el grupo, el tope de 15 letras cortaba «Gavery Lightbea…»: sube a 20. Solo perfiles ElpingorUI, una vez.
+    if Loaded("EllesmereUI") and type(EllesmereUIDB) == "table" and type(EllesmereUIDB.profiles) == "table" then
+        ElpingorUIDB.revisionVideo = ElpingorUIDB.revisionVideo or {}
+        for nombre, prof in pairs(EllesmereUIDB.profiles) do
+            local clave = "E:" .. tostring(nombre)
+            if not ElpingorUIDB.revisionVideo[clave] and type(prof) == "table" and type(prof.addons) == "table"
+               and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo[clave] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                if type(uf) == "table" then
+                    for _, u in ipairs({ "player", "target" }) do
+                        if type(uf[u]) == "table" then uf[u].leftTextWidthPct = 200 end
+                    end
+                end
+                local rf = prof.addons.EllesmereUIRaidFrames
+                if type(rf) == "table" then rf.nameMaxLength = 20 end
             end
         end
     end

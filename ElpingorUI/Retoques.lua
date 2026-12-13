@@ -531,3 +531,52 @@ prof:SetScript("OnEvent", function(_, _, nombre)
     ElpingorUIDB.profesiones1[nombre] = true
     f()
 end)
+
+-------------------------------------------------------------------------------
+--  Forever Dungeon Routes sin «room unknown» (12-12, revisión del vídeo de Krol'dok). El addon no trae salas
+--  de Krol'dok (Data\Pictures.lua: «DR.Rooms.kroldok = {}»), así que la leyenda del grupo, abajo del mapa,
+--  decía «room unknown» de cada uno durante toda la mazmorra. Donde el addon no conoce ninguna sala se oculta
+--  esa leyenda; en las demás mazmorras sigue igual, y si una versión nueva trae las salas, vuelve sola.
+-------------------------------------------------------------------------------
+local rutas = CreateFrame("Frame")
+rutas:RegisterEvent("PLAYER_LOGIN")
+rutas:SetScript("OnEvent", function()
+    local DR = _G.ForeverDungeonRoutes
+    local View = type(DR) == "table" and DR.MapView
+    if type(View) ~= "table" or type(View.UpdateLegend) ~= "function" or type(DR.Rooms) ~= "table" then return end
+    hooksecurefunc(View, "UpdateLegend", function(self)
+        if not self.key then return end
+        local salas = DR.Rooms[self.key]
+        if type(salas) ~= "table" or next(salas) == nil then
+            if self.legend then self.legend:Hide() end
+            if self.legendBack then self.legendBack:Hide() end
+        end
+    end)
+end)
+
+-------------------------------------------------------------------------------
+--  Números de daño más pequeños (12-12, revisión del vídeo de Krol'dok, con su sí). El texto de combate del
+--  juego salía a tamaño 1,0 sobre la cabeza de cada enemigo y tapaba nombres y barras de las placas. Se baja
+--  a 0,7 una sola vez por cuenta, y solo si seguía en el tamaño normal: si alguien lo cambia después (EllesmereUI
+--  › General › Combat Text, o Fuentes › Combat Text Size), manda lo suyo.
+-------------------------------------------------------------------------------
+local textoCombate = CreateFrame("Frame")
+textoCombate:RegisterEvent("PLAYER_LOGIN")
+textoCombate:SetScript("OnEvent", function(self, ev)
+    ElpingorUIDB = ElpingorUIDB or {}
+    ElpingorUIDB.revisionVideo = ElpingorUIDB.revisionVideo or {}
+    if ElpingorUIDB.revisionVideo["C:WorldTextScale"] then self:UnregisterAllEvents() return end
+    if InCombatLockdown() then self:RegisterEvent("PLAYER_REGEN_ENABLED") return end
+    self:UnregisterAllEvents()
+    local get = C_CVar and C_CVar.GetCVar or GetCVar
+    local set = C_CVar and C_CVar.SetCVar or SetCVar
+    local info = C_CVar and C_CVar.GetCVarInfo
+    if not (get and set) then return end
+    for _, cvar in ipairs({ "WorldTextScale_v2", "WorldTextScale" }) do
+        if not info or info(cvar) then
+            local v = tonumber(get(cvar))
+            if v and v >= 0.95 then pcall(set, cvar, "0.7") end
+        end
+    end
+    ElpingorUIDB.revisionVideo["C:WorldTextScale"] = true
+end)
