@@ -508,18 +508,31 @@ end)
 --  Profesiones sin repetir (18-11, al llegar Mastercraft). Una sola vez por cuenta; después manda lo que
 --  cambie cada uno en las opciones de esos addons. Corre en el ADDON_LOADED de cada uno: ElpingorUI carga
 --  antes (orden alfabético) y su tabla guardada ya está puesta, así que el addon lee esto desde el principio.
---   · Mastercraft: sin sus puntos de recolección (los pone GatherLite, con todos los del juego) y sin las
---     líneas de precio de Auctionator en el tooltip (Mastercraft ya enseña el precio, el más reciente de los dos).
+--   · Mastercraft: sin las líneas de precio de Auctionator en el tooltip (Mastercraft ya enseña el precio,
+--     el más reciente de los dos). 15-12: GatherLite fuera; los puntos de recolección los pone Mastercraft
+--     (antes se apagaban aquí con nodesWhen = "never"; a quien le quedó así se le vuelven a encender una vez).
 -------------------------------------------------------------------------------
 local AJUSTES_PROF = {
     Mastercraft = function(m)
         _G.MastercraftDB = _G.MastercraftDB or {}
         local s = _G.MastercraftDB
         s.settings = s.settings or {}
-        s.settings.nodesWhen = "never"
         s.settings.hideAuctionatorTips = true
     end,
 }
+do
+    local g = CreateFrame("Frame")
+    g:RegisterEvent("ADDON_LOADED")
+    g:SetScript("OnEvent", function(self, _, nombre)
+        if nombre ~= "Mastercraft" then return end
+        self:UnregisterAllEvents()
+        ElpingorUIDB = ElpingorUIDB or {}
+        if ElpingorUIDB.mastercraftPuntos then return end
+        ElpingorUIDB.mastercraftPuntos = true
+        local s = type(_G.MastercraftDB) == "table" and _G.MastercraftDB.settings
+        if type(s) == "table" and s.nodesWhen == "never" then s.nodesWhen = "tracking" end
+    end)
+end
 local prof = CreateFrame("Frame")
 prof:RegisterEvent("ADDON_LOADED")
 prof:SetScript("OnEvent", function(_, _, nombre)

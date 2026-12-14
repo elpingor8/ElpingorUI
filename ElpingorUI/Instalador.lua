@@ -131,7 +131,9 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     -- 11-12: ProcDoc se queda (decisión suya): ya no se apaga.
     "QuestieTrace", "BlizzMove_Debug", "MiniCC", "MiniAuras",
     -- 13-12 (su «quitalos del todo»): el mercado lo hace Naowh; LootTriage solo servía con Baganator.
-    "Disenchantry", "ForeverQuestTint", "LFGForever", "LootTriage" }   -- Auctionator vuelve el 13-12 (sin Naowh)
+    "Disenchantry", "ForeverQuestTint", "LFGForever", "LootTriage",
+    -- 15-12 (suyo): Mastercraft ya trae los puntos de recolección en minimapa y mapa.
+    "GatherLite" }   -- Auctionator vuelve el 13-12 (sin Naowh)
 local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS", "NaowhForever" }   -- 13-12: Naowh fuera
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
     ForeverProfessionMaster = "lo hace Mastercraft", CraftProfit = "lo hace Mastercraft",
@@ -223,12 +225,14 @@ local function AjustesFijos()
     -- 14-12: apaga en este personaje lo que no da nada (depuración) y las clases de GearQuest que no son la suya.
     -- Se nota al volver a entrar con el personaje. Una vez por personaje.
     do
-        local quien = (UnitName("player") or "?") .. "-" .. ((GetRealmName and GetRealmName()) or "?")
+        -- 15-12: por GUID. En Forever UnitName da el nombre de la cuenta («Elpingor») en todos los personajes
+        -- y el reino sale vacío, así que la marca valía para todos y el apagado iba a otro personaje.
+        local quien = UnitGUID and UnitGUID("player")
         ElpingorUIDB.addonsLimpios = ElpingorUIDB.addonsLimpios or {}
-        if not ElpingorUIDB.addonsLimpios[quien] then
+        if quien and not ElpingorUIDB.addonsLimpios[quien] then
             ElpingorUIDB.addonsLimpios[quien] = true
             local Off = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn or function() end
-            local yo = UnitName("player")
+            local yo = quien
             for _, a in ipairs({ "BlizzMove_Debug", "QuestieTrace" }) do pcall(Off, a, yo) end
             local _, clase = (UnitClass or function() end)("player")
             for _, c in ipairs({ "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }) do
@@ -814,6 +818,42 @@ local function AjustesFijos()
                     rb.primary.textSize = 12
                     rb.primary.textCustomColored = true
                     rb.primary.textFillR, rb.primary.textFillG, rb.primary.textFillB, rb.primary.textFillA = 1, 1, 1, 1
+                end
+            end
+            -- 14-12 (su «ponlos de 30»): con otros talentos la fila de cooldowns pasa de 5 a 7 y a 42 se salía
+            -- del bloque de 220 y pisaba el marco; a 30 caben 7 en el mismo ancho.
+            if not ElpingorUIDB.revisionVideo["L12:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L12:" .. tostring(nombre)] = true
+                if type(cd) == "table" and type(cd.cdmBars) == "table" and type(cd.cdmBars.bars) == "table" then
+                    for i, b in ipairs(cd.cdmBars.bars) do
+                        if type(b) == "table" and (b.key == "cooldowns" or (b.key == nil and i == 1)) then b.iconSize = 30 end
+                    end
+                end
+            end
+            -- 14-12: FPS y ping en el minimapa (lo daba Naowh; ahora el de EllesmereUIMinimap).
+            if not ElpingorUIDB.revisionVideo["L13:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L13:" .. tostring(nombre)] = true
+                local mm = prof.addons.EllesmereUIMinimap
+                if type(mm) == "table" then
+                    mm.minimap = type(mm.minimap) == "table" and mm.minimap or {}
+                    mm.minimap.showFPS = true
+                    mm.minimap.fpsShowWorldMS = true
+                end
+            end
+            -- 15-12 (pedido suyo): los bufos del enemigo en el marco del objetivo. Salían solo 4, de 22 y sin
+            -- tiempo: un Escudo divino o un Bloque de hielo quedaban fuera si el enemigo llevaba Fortaleza, Marca...
+            -- Ahora hasta 8 en una fila (8×24 + 7 = 199, cabe en el marco), de 24 y con su cuenta atrás.
+            if not ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                if type(uf) == "table" and type(uf.target) == "table" then
+                    local t = uf.target
+                    if t.showBuffs ~= false then
+                        t.maxBuffs = math.max(tonumber(t.maxBuffs) or 4, 8)
+                        t.buffSize = math.max(tonumber(t.buffSize) or 22, 24)
+                        t.buffShowCooldownText = true
+                        t.buffCooldownTextSize = 11
+                    end
                 end
             end
         end
@@ -1449,3 +1489,53 @@ end)
 
 ElpingorUI_Instalador = { Instalar = Instalar, Volver = Volver, DetectarPantalla = DetectarPantalla, Abrir = Abrir,
     PlanAddons = PlanAddons, Arreglar = Arreglar, ImportarDiseno = ImportarDiseno }
+
+-- 14-12 (su «hay que encontrar una solución»): al cambiar de talentos cambia cuántos cooldowns hay en el CDM.
+-- Aquí el tamaño de los iconos se recalcula solo para que cada fila quepa en el ancho del bloque (220):
+-- cooldowns hasta 42, utilidad hasta 26. Solo fuera de combate y solo en perfiles «ElpingorUI ».
+-- (15-12: vuelto a poner; la copia de la carpeta de addons del 14-12 a las 12:58 lo había borrado.)
+do
+    local ANCHO, MAX = 220, { cooldowns = 42, utility = 26 }
+    local f, pendiente, reintentos = CreateFrame("Frame"), false, 0
+    local function Ajustar()
+        pendiente = false
+        if InCombatLockdown() then pendiente = true; return end
+        local adb = _G._ECME_AceDB
+        local prof = EllesmereUIDB and EllesmereUIDB.activeProfile
+        if not (adb and adb.profile and type(adb.profile.cdmBars) == "table" and type(adb.profile.cdmBars.bars) == "table")
+           or not (type(prof) == "string" and prof:find("^ElpingorUI ")) or not _G._ECME_GetBarFrame then return end
+        local cambio = false
+        for i, b in ipairs(adb.profile.cdmBars.bars) do
+            local key = type(b) == "table" and (b.key or (i == 1 and "cooldowns") or (i == 2 and "utility"))
+            local tope, fr = MAX[key], key and _G._ECME_GetBarFrame(key)
+            if tope and fr and fr:IsShown() then
+                local tam, sp = tonumber(b.iconSize) or tope, tonumber(b.spacing) or 2
+                local w = fr:GetWidth()
+                local n = math.floor((w + sp) / (tam + sp) + 0.5)
+                -- Solo si el ancho cuadra con el tamaño guardado: si no, la fila aún no se ha redibujado
+                -- con el último cambio (medirla así contaba iconos de más y los encogía sin parar).
+                if n >= 1 and math.abs(w - (n * tam + (n - 1) * sp)) > 3 then
+                    reintentos = reintentos + 1
+                    if reintentos <= 5 then C_Timer.After(1, Ajustar) end
+                    n = 0
+                end
+                if n >= 1 then
+                    local nuevo = math.min(tope, math.floor((ANCHO - (n - 1) * sp) / n))
+                    if nuevo >= 20 and nuevo ~= tam then b.iconSize = nuevo; cambio = true end
+                end
+            end
+        end
+        if cambio and _G._ECME_Apply then pcall(_G._ECME_Apply) end
+    end
+    local function Pronto() if not pendiente then pendiente = true; C_Timer.After(2, Ajustar) end end
+    for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_TALENT_UPDATE", "ACTIVE_TALENT_GROUP_CHANGED",
+                         "TRAIT_CONFIG_UPDATED", "SPELLS_CHANGED", "PLAYER_REGEN_ENABLED" }) do
+        pcall(f.RegisterEvent, f, e)
+    end
+    f:SetScript("OnEvent", function(_, e)
+        if e == "PLAYER_REGEN_ENABLED" and not pendiente then return end
+        pendiente = false
+        reintentos = 0
+        Pronto()
+    end)
+end
