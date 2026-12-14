@@ -125,7 +125,7 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     "Leatrix_Plus",                              -- sus automatismos los hace Naowh
     "WhatsTraining",                             -- Training
     "EllesmereUIResourceBars",                   -- swing timer (el recordatorio de bufos vuelve el 13-12)
-    "EllesmereUIMythicTimer", "EllesmereUIQuickdraw",            -- sin M+ en Forever; sin tecla
+    "EllesmereUIMythicTimer",                    -- sin M+ en Forever (14-12: Quickdraw se queda, lo usa con la Y)
     -- 04-12 (revisión de addons, su «Limpieza segura»): QuestieTrace solo recoge datos para Questie,
     -- BlizzMove_Debug es de depuración y MiniCC ya solo es el puente de ajustes de MiniAuras.
     -- 11-12: ProcDoc se queda (decisión suya): ya no se apaga.
