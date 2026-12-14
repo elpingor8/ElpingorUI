@@ -50,8 +50,6 @@ local OTROS = {   -- variable global -> addon que la usa
     { var = "Attune_DB",             addon = "Attune",                   grupo = "misiones" },
     { var = "BetterBlizzPlatesDB",   addon = "BetterBlizzPlates",        grupo = "interfaz" },   -- placas Skill Capped (20-11)
     { var = "DrpulseV2DB",           addon = "Drpulse",                  grupo = "bg" },         -- DR arriba de la placa
-    { var = "MiniAurasDB",           addon = "MiniAuras",                grupo = "bg" },         -- avisos del enemigo y auras en el retrato (01-12)
-    { var = "BetterBlizzFramesDB",   addon = "BetterBlizzFrames",        grupo = "interfaz" },   -- BBF como el de Elpingor (21-11)
 }
 
 local function DeepCopy(t)
@@ -103,37 +101,41 @@ local function Loaded(a) return C_AddOns.IsAddOnLoaded(a) end
 -------------------------------------------------------------------------------
 local NECESARIOS = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "BetterBlizzPlates",
     "EllesmereUIUnitFrames", "EllesmereUIRaidFrames", "EllesmereUIMinimap",
-    "EllesmereUIChat", "Baganator", "Syndicator", "EllesmereUIDamageMeters", "EllesmereUIQoL", "BetterBlizzFrames",
+    "EllesmereUIChat", "EllesmereUIBags", "EllesmereUIDamageMeters", "EllesmereUIQoL", "BetterBlizzFrames",
     "GearQuestForever",                          -- 24-11: equipo para subir de nivel (más su módulo de clase, abajo)
-    "Attune", "MiniAuras" }                      -- 01-12 (Elpingor): Attune se queda; MiniAuras para los avisos en PvP
+    "ForeverDungeonJournal", "Mastercraft", "Auctionator",   -- 13-12 (su «quita Naowh»): mazmorras, profesiones y subasta
+    "EUIAddonSkins",   -- 13-12 (lo instaló él): pinta Questie, DungeonJournal, Attune… con el estilo de EllesmereUI
+    "EllesmereUICooldownManager", "EllesmereUIAuraBuffReminders",   -- 13-12 (su «sí»): CDM y recordatorio de bufos vuelven
+    "Attune" }                                   -- 01-12 (Elpingor): Attune se queda. 13-12: MiniAuras fuera (sus avisos no van en Forever)
 -- 24-11: Naowh Forever es la pieza principal (todos sus módulos); EllesmereUI se queda con lo que Naowh no tiene.
-local NECESARIOS_PREFIJOS = { "NaowhForever" }
--- 22-11: bolsas con Baganator (por categorías); la de EllesmereUI pasa a SOBRAN.
+local NECESARIOS_PREFIJOS = {}               -- 13-12: Naowh fuera (su «quítalo y sin sustitutos»)
+-- 22-11: bolsas con Baganator (por categorías). 13-12: al revés, con su sí: la de EllesmereUI y Baganator a SOBRAN.
 -- GlowingBars ya no sobra (18-11): vuelve a la lista, lo usan sus amigos guerreros.
 -- 01-12: MiniAuras y Attune salen de aquí: se usan (MiniCC vuelve el 04-12: el puente ya no hace falta). Fuera Leatrix Plus, What's Training y AtlasLoot.
 local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatrix_Maps",
     "Details", "Bagnon", "BagBrother", "EllesmereUIActionBars",
     "ForeverProfessionMaster", "CraftProfit",   -- 18-11: los cubría Mastercraft; desde el 24-11, Naowh
-    "EllesmereUIBags",                           -- 22-11: la cubre Baganator
+    "Baganator", "Syndicator",                   -- 13-12 (su «quita Baganator»): vuelve la bolsa de EllesmereUI
     -- 24-11: lo que ya hace Naowh Forever (y el módulo de Naowh que lo hace)
-    "ForeverDungeonJournal",                     -- Dungeon Journal
     "ForeverTrinketMenu",                        -- Gear & Trinkets
     "RareScanner", "HandyNotes", "HandyNotes_ForeverBooks",   -- Discovery
-    "Mastercraft", "Mastercraft_Inbox", "SkillUpForever",               -- Professions
+    "SkillUpForever",                                                   -- Professions (Mastercraft vuelve el 13-12)
     "Lueur", "ForeverLootSparkles",              -- Glimmer
     "ClassPetWatcher",                           -- aviso de mascota
     "Leatrix_Plus",                              -- sus automatismos los hace Naowh
     "WhatsTraining",                             -- Training
-    "EllesmereUIAuraBuffReminders", "EllesmereUIResourceBars",   -- recordatorio de bufos y swing timer de Naowh
+    "EllesmereUIResourceBars",                   -- swing timer (el recordatorio de bufos vuelve el 13-12)
     "EllesmereUIMythicTimer", "EllesmereUIQuickdraw",            -- sin M+ en Forever; sin tecla
     -- 04-12 (revisión de addons, su «Limpieza segura»): QuestieTrace solo recoge datos para Questie,
     -- BlizzMove_Debug es de depuración y MiniCC ya solo es el puente de ajustes de MiniAuras.
     -- 11-12: ProcDoc se queda (decisión suya): ya no se apaga.
-    "QuestieTrace", "BlizzMove_Debug", "MiniCC" }
-local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS" }
+    "QuestieTrace", "BlizzMove_Debug", "MiniCC", "MiniAuras",
+    -- 13-12 (su «quitalos del todo»): el mercado lo hace Naowh; LootTriage solo servía con Baganator.
+    "Disenchantry", "ForeverQuestTint", "LFGForever", "LootTriage" }   -- Auctionator vuelve el 13-12 (sin Naowh)
+local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS", "NaowhForever" }   -- 13-12: Naowh fuera
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
-    ForeverProfessionMaster = "lo hace Naowh", CraftProfit = "lo hace Naowh",
-    EllesmereUIBags = "bolsas con Baganator" }
+    ForeverProfessionMaster = "lo hace Mastercraft", CraftProfit = "lo hace Mastercraft",
+    Baganator = "bolsas de EllesmereUI", Syndicator = "bolsas de EllesmereUI" }
 
 local function Existe(a)
     local _, _, _, _, reason = C_AddOns.GetAddOnInfo(a)
@@ -160,7 +162,7 @@ local function PlanAddons()
         if not (a == "BetterBlizzFrames" and not blizz) then Falta(a) end
     end
     if not blizz then Falta("EllesmereUIResourceBars") end
-    local _, clase = UnitClass("player")
+    local _, clase = (UnitClass or function() end)("player")
     if clase then Falta("GearQuestForever_" .. clase) end      -- el módulo de GearQuest de su clase
     local total = C_AddOns.GetNumAddOns and C_AddOns.GetNumAddOns() or 0
     for i = 1, total do
@@ -192,7 +194,7 @@ local function TextoPlan()
     local encender, apagar = PlanAddons()
     if #encender == 0 and #apagar == 0 then return "Tus addons ya están como hacen falta." end
     local t = {}
-    if #apagar > 0 then t[#t + 1] = "Se apagan (ya lo hacen Naowh Forever o EllesmereUI): " .. table.concat(apagar, ", ") end
+    if #apagar > 0 then t[#t + 1] = "Se apagan (no hacen falta o ya lo hace EllesmereUI): " .. table.concat(apagar, ", ") end
     if #encender > 0 then t[#t + 1] = "Se encienden: " .. table.concat(encender, ", ") end
     return table.concat(t, "\n")
 end
@@ -215,6 +217,39 @@ local function AjustesFijos()
     local n = 0
     -- 25-11: sin placas de nombre de jugadores amigos (salía «nombre + icono de clase» flotando sobre el focus).
     -- Una vez: si alguien las vuelve a encender en Opciones > Placas de nombre, se respeta.
+    -- 14-12 (decisión suya): sin los números de lo que te hacen a ti (daño y curación recibidos); con el bloque
+    -- justo debajo del personaje cruzaban los cooldowns, y eso ya se ve en la barra de vida. Tus golpes al
+    -- enemigo siguen saliendo. Una vez: si alguien lo vuelve a encender en Opciones > Combate, se respeta.
+    -- 14-12: apaga en este personaje lo que no da nada (depuración) y las clases de GearQuest que no son la suya.
+    -- Se nota al volver a entrar con el personaje. Una vez por personaje.
+    do
+        local quien = (UnitName("player") or "?") .. "-" .. ((GetRealmName and GetRealmName()) or "?")
+        ElpingorUIDB.addonsLimpios = ElpingorUIDB.addonsLimpios or {}
+        if not ElpingorUIDB.addonsLimpios[quien] then
+            ElpingorUIDB.addonsLimpios[quien] = true
+            local Off = (C_AddOns and C_AddOns.DisableAddOn) or DisableAddOn or function() end
+            local yo = UnitName("player")
+            for _, a in ipairs({ "BlizzMove_Debug", "QuestieTrace" }) do pcall(Off, a, yo) end
+            local _, clase = (UnitClass or function() end)("player")
+            for _, c in ipairs({ "DRUID", "HUNTER", "MAGE", "PALADIN", "PRIEST", "ROGUE", "SHAMAN", "WARLOCK", "WARRIOR" }) do
+                if c ~= clase then pcall(Off, "GearQuestForever_" .. c, yo) end
+            end
+        end
+    end
+    -- 14-12: el botón de EllesmerePoisons como lo dejó él en Pinchador (sus ajustes son por personaje).
+    -- Solo si este personaje aún no lo ha tocado (sin forma propia).
+    if Loaded("EllesmerePoisons") and type(EllesmerePoisonsDB) == "table" and EllesmerePoisonsDB.shape == nil then
+        local p = EllesmerePoisonsDB
+        p.shape, p.size, p.direction, p.spacing = "circle", 34, "UP", 8
+        p.barStyle, p.animation, p.mouseover = "solid", "cascade", true
+        p.glowColor = { r = 0.45, g = 1, b = 0.25, a = 0.8 }
+        p.position = { point = "CENTER", relPoint = "CENTER", x = -391, y = -426.5 }
+        n = n + 1
+    end
+    if not ElpingorUIDB.sinNumerosPropios and not InCombatLockdown() then
+        ElpingorUIDB.sinNumerosPropios = true
+        pcall(SetCVar, "enableFloatingCombatText", 0)
+    end
     if not ElpingorUIDB.sinPlacasAmigas and not InCombatLockdown() then
         ElpingorUIDB.sinPlacasAmigas = true
         pcall(SetCVar, "nameplateShowFriendlyPlayers", 0)
@@ -227,6 +262,14 @@ local function AjustesFijos()
     if Loaded("BetterBlizzPlates") and type(BetterBlizzPlatesDB) == "table" and not ElpingorUIDB.placasDebuffsBlizzard then
         BetterBlizzPlatesDB.otherNpdeBuffFilterBlizzard = true
         ElpingorUIDB.placasDebuffsBlizzard = true
+        n = n + 1
+    end
+    -- 14-12 (decisión suya): los combos, en la placa del enemigo (ahí mira en combate), no en el centro.
+    -- Una vez: si alguien los apaga en /bbp, se respeta.
+    if Loaded("BetterBlizzPlates") and type(BetterBlizzPlatesDB) == "table" and not ElpingorUIDB.placasConCombos then
+        BetterBlizzPlatesDB.foreverComboPoints = true
+        BetterBlizzPlatesDB.nameplateResourceOnTarget = "1"   -- BBP lo guarda como texto y lo pasa al cvar
+        ElpingorUIDB.placasConCombos = true
         n = n + 1
     end
     if Loaded("NaowhForever") and type(NaowhForeverDB) == "table" then
@@ -301,7 +344,12 @@ local function AjustesFijos()
         n = n + 1
     end
     if Loaded("EllesmereUI") and type(EllesmereUIDB) == "table" then
-        for _, k in ipairs(EUI_REPETIDOS) do EllesmereUIDB[k] = false end
+        -- 13-12 (sin Naowh, su «sí»): lo que hacía Naowh lo vuelve a hacer EllesmereUI (reparar, botín rápido,
+        -- diálogos...). Una vez por cuenta; luego se respeta lo que elija cada uno.
+        if not ElpingorUIDB.euiSinNaowh then
+            ElpingorUIDB.euiSinNaowh = true
+            for _, k in ipairs(EUI_REPETIDOS) do EllesmereUIDB[k] = true end
+        end
         -- 01-12: los grises los vende EllesmereUI, que repite hasta vaciar; Naowh lo pide una sola vez y se quedaban
         -- objetos sin vender. Una vez por módulo; luego se respeta lo que elija cada uno.
         if Loaded("EllesmereUIQoL") and not ElpingorUIDB.ventaEUI then
@@ -602,13 +650,179 @@ local function AjustesFijos()
                 local rf = prof.addons.EllesmereUIRaidFrames
                 if type(rf) == "table" then rf.nameMaxLength = 20 end
             end
+            -- 13-12 (su «como ponemos el CDM que no me sale»): las 3 barras del Cooldown Manager de EllesmereUI
+            -- (reutilizaciones, utilidad y bufos) estaban apagadas desde la v33. Se encienden una vez por perfil;
+            -- la del kick del foco y la fila fantasma no se tocan. Si alguien las apaga en /eui, se respeta.
+            local cd = type(prof) == "table" and type(prof.addons) == "table" and prof.addons.EllesmereUICooldownManager
+            if not ElpingorUIDB.revisionVideo["C:" .. tostring(nombre)] and type(cd) == "table"
+               and tostring(nombre):find("^ElpingorUI ") and type(cd.cdmBars) == "table" and type(cd.cdmBars.bars) == "table" then
+                ElpingorUIDB.revisionVideo["C:" .. tostring(nombre)] = true
+                cd.cdmBars.enabled = true
+                for i = 1, 3 do
+                    local b = cd.cdmBars.bars[i]
+                    if type(b) == "table" and b.key ~= "focuskick" and b.key ~= "__ghost_cd" then b.enabled = true end
+                end
+            end
+            -- 14-12 (decisión suya): los bufos activos ya salen en las barras de los lados (Player Aura Bars);
+            -- la barra de bufos del CDM los repetía. Se apaga una vez por perfil.
+            if not ElpingorUIDB.revisionVideo["B:" .. tostring(nombre)] and type(cd) == "table"
+               and tostring(nombre):find("^ElpingorUI ") and type(cd.cdmBars) == "table" and type(cd.cdmBars.bars) == "table" then
+                ElpingorUIDB.revisionVideo["B:" .. tostring(nombre)] = true
+                for i, b in pairs(cd.cdmBars.bars) do
+                    if type(b) == "table" and (b.key == "buffs" or (b.key == nil and i == 3)) then b.enabled = false end
+                end
+            end
+            -- 14-12: el temporizador de golpes lo daba Naowh (quitado el 13-12); ahora, el de EllesmereUI
+            -- (viene apagado de serie), con la fila de distancia como tenía en Naowh. Una vez por perfil.
+            local rb = type(prof) == "table" and type(prof.addons) == "table" and prof.addons.EllesmereUIResourceBars
+            if not ElpingorUIDB.revisionVideo["W:" .. tostring(nombre)] and type(rb) == "table"
+               and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["W:" .. tostring(nombre)] = true
+                if type(rb.swingTimer) ~= "table" then rb.swingTimer = {} end
+                rb.swingTimer.enabled = true
+                rb.swingTimer.showR = true
+            end
+            -- 14-12 (pedido suyo): bloque compacto en el centro, entre el marco del jugador y el del objetivo
+            -- (referencia: Standalone Resource Bars, más fino). De arriba abajo: bufos de utilidad, cooldowns
+            -- (iconos de 48), combos, energía, utilidad (30), golpes y casteo; todo de 250 de ancho, el de las
+            -- filas de iconos. Recursos medio transparentes fuera de combate. Una vez por perfil (si luego lo
+            -- mueve en Unlock Mode, se respeta).
+            if not ElpingorUIDB.revisionVideo["L6:" .. tostring(nombre)] and type(rb) == "table" and type(cd) == "table"
+               and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L6:" .. tostring(nombre)] = true
+                local ANCHO = 250
+                local function Pon(t, y, h)
+                    t.unlockPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = y }
+                    t.width = ANCHO
+                    if h then t.height = h end
+                end
+                for _, k in ipairs({ "primary", "secondary", "swingTimer", "castBar" }) do
+                    if type(rb[k]) ~= "table" then rb[k] = {} end
+                end
+                local s, p = rb.secondary, rb.primary
+                s.enabled = true; Pon(s, -127, 8); s.pipWidth = ANCHO; s.pipHeight = 8
+                s.hideTextAtZero = true; s.textSize = 9                       -- combos: sin el «0»
+                p.enabled = true; Pon(p, -139, 11); p.textFormat = "curpp"    -- energía: el número, no el %
+                for _, t in ipairs({ s, p }) do t.oocFadeEnabled = true; t.oocAlpha = 0.5 end
+                Pon(rb.swingTimer, -186, 8)                                   -- golpes (solo sale al atacar)
+                Pon(rb.castBar, -200, 14)
+                cd.cdmBarPositions = type(cd.cdmBarPositions) == "table" and cd.cdmBarPositions or {}
+                cd.cdmBarPositions.cooldowns = { point = "CENTER", relPoint = "CENTER", x = 0, y = -98 }
+                cd.cdmBarPositions.utility   = { point = "CENTER", relPoint = "CENTER", x = 0, y = -162 }
+                if type(cd.cdmBars) == "table" and type(cd.cdmBars.bars) == "table" then
+                    for i, b in pairs(cd.cdmBars.bars) do
+                        if type(b) == "table" and (b.key == "cooldowns" or (b.key == nil and i == 1)) then b.iconSize = 48 end
+                    end
+                end
+                -- Bufos de utilidad (Player Aura Bars) encima del bloque, sin pisar los cooldowns; y fuera del
+                -- marco del jugador los que ya salen ahí (salían dos veces).
+                local uf = prof.addons.EllesmereUIUnitFrames
+                local pab = type(uf) == "table" and type(uf.playerAuraBars) == "table" and uf.playerAuraBars.customBuffBars
+                if type(pab) == "table" then
+                    for _, bar in pairs(pab) do
+                        if type(bar) == "table" and bar.name == "Utilidad" then
+                            bar.pos = { design = true, point = "CENTER", relPoint = "CENTER", x = 0, y = -57 }
+                            if type(uf.player) == "table" and type(bar.spells) == "table" then
+                                uf.player.buffBlacklist = type(uf.player.buffBlacklist) == "table" and uf.player.buffBlacklist or {}
+                                for _, id in pairs(bar.spells) do uf.player.buffBlacklist[id] = true end
+                            end
+                        end
+                    end
+                end
+            end
+            -- 14-12 (segunda revisión, decisión suya): combos más visibles (10 de alto); sin la fila de
+            -- distancia del temporizador (vacía cuerpo a cuerpo); el recurso solo en el centro (fuera del marco
+            -- del jugador); y sin la barra vacía de maná en objetivo y foco cuando no tienen. Una vez por perfil.
+            if not ElpingorUIDB.revisionVideo["L7:" .. tostring(nombre)] and type(rb) == "table"
+               and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L7:" .. tostring(nombre)] = true
+                if type(rb.secondary) == "table" then rb.secondary.pipHeight = 10; rb.secondary.height = 10 end
+                if type(rb.swingTimer) == "table" then rb.swingTimer.showR = false end
+                local uf = prof.addons.EllesmereUIUnitFrames
+                if type(uf) == "table" then
+                    if type(uf.player) == "table" then uf.player.powerPosition = "none" end
+                    for _, u in ipairs({ "target", "focus" }) do
+                        if type(uf[u]) == "table" then uf[u].hideEmptyPower = true end
+                    end
+                end
+            end
+            -- 14-12 (tercera revisión, decisión suya): combos fuera del centro (van en la placa del enemigo);
+            -- iconos más pequeños (42 y 26) y bloque de 220; los marcos de jugador y objetivo pegados al bloque
+            -- con un margen pequeño. Una vez por perfil.
+            if not ElpingorUIDB.revisionVideo["L8:" .. tostring(nombre)] and type(rb) == "table" and type(cd) == "table"
+               and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L8:" .. tostring(nombre)] = true
+                local function Pon(k, y, h)
+                    if type(rb[k]) ~= "table" then rb[k] = {} end
+                    rb[k].unlockPos = { point = "CENTER", relPoint = "CENTER", x = 0, y = y }
+                    rb[k].width = 220
+                    if h then rb[k].height = h end
+                end
+                if type(rb.secondary) == "table" then rb.secondary.enabled = false end
+                Pon("primary", -128, 11)
+                Pon("swingTimer", -169, 8)
+                Pon("castBar", -182, 14)
+                cd.cdmBarPositions = type(cd.cdmBarPositions) == "table" and cd.cdmBarPositions or {}
+                cd.cdmBarPositions.cooldowns = { point = "CENTER", relPoint = "CENTER", x = 0, y = -100 }
+                cd.cdmBarPositions.utility   = { point = "CENTER", relPoint = "CENTER", x = 0, y = -148 }
+                if type(cd.cdmBars) == "table" and type(cd.cdmBars.bars) == "table" then
+                    for i, b in pairs(cd.cdmBars.bars) do
+                        if type(b) == "table" then
+                            if b.key == "cooldowns" or (b.key == nil and i == 1) then b.iconSize = 42 end
+                            if b.key == "utility" or (b.key == nil and i == 2) then b.iconSize = 26 end
+                        end
+                    end
+                end
+                local uf = prof.addons.EllesmereUIUnitFrames
+                local ps = type(uf) == "table" and uf.positions
+                if type(ps) == "table" then
+                    -- marco de 170: borde interior a 120 del centro (bloque de 220 + margen de 10)
+                    if type(ps.player) == "table" then ps.player.x = -205 end
+                    if type(ps.target) == "table" then
+                        local dx = 205 - (tonumber(ps.target.x) or 205)
+                        ps.target.x = 205
+                        if type(ps.targettarget) == "table" and tonumber(ps.targettarget.x) then
+                            ps.targettarget.x = ps.targettarget.x + dx
+                        end
+                    end
+                end
+            end
+            -- 14-12 (cuarta revisión): el icono del casteo va fuera de la barra (un cuadrado de su alto); para que
+            -- barra + icono midan los 220 del bloque, la barra va 14 más corta. Una vez por perfil.
+            if not ElpingorUIDB.revisionVideo["L9:" .. tostring(nombre)] and type(rb) == "table"
+               and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L9:" .. tostring(nombre)] = true
+                if type(rb.castBar) == "table" then
+                    local h = tonumber(rb.castBar.height) or 14
+                    rb.castBar.width = (rb.castBar.showIcon == false) and 220 or (220 - h)
+                end
+            end
+            -- 14-12 (pedido suyo): sin la barra de recurso, la vida del jugador era más baja que vida + recurso del
+            -- objetivo; ahora mide lo mismo que las dos juntas. Una vez por perfil.
+            if not ElpingorUIDB.revisionVideo["L10:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L10:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                if type(uf) == "table" and type(uf.player) == "table" and uf.player.powerPosition == "none" then
+                    local tg = type(uf.target) == "table" and uf.target or {}
+                    uf.player.healthHeight = (tonumber(tg.healthHeight) or 24) + (tonumber(tg.powerHeight) or 8)
+                end
+            end
+            -- 14-12: el número de energía era pequeño (10) y se perdía; blanco y de 12.
+            if not ElpingorUIDB.revisionVideo["L11:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L11:" .. tostring(nombre)] = true
+                if type(rb) == "table" and type(rb.primary) == "table" then
+                    rb.primary.textSize = 12
+                    rb.primary.textCustomColored = true
+                    rb.primary.textFillR, rb.primary.textFillG, rb.primary.textFillB, rb.primary.textFillA = 1, 1, 1, 1
+                end
+            end
         end
     end
     -- ProcDoc necesita el Cooldown Manager del juego encendido; se queda funcionando pero invisible.
     -- (cdmShownByDefault: si falta, ProcDoc vuelve a enseñarlo al cargar.) Vale para toda la cuenta.
     if Loaded("ProcDoc") and type(ProcDocDB) == "table" then
         ProcDocDB.globalVars = ProcDocDB.globalVars or {}
-        ProcDocDB.globalVars.cdmHideBuffs = true
+        ProcDocDB.globalVars.cdmHideBuffs = false   -- 13-12: el CDM de EllesmereUI vuelve y lee esos iconos; escondidos, salía vacío
         ProcDocDB.globalVars.cdmShownByDefault = true
         n = n + 1
     end
@@ -970,7 +1184,7 @@ local function Crear()
     auto:SetPoint("TOPLEFT", win.botonesPantalla["16-9"], "BOTTOMLEFT", 0, -4)
 
     -- Qué instalar
-    win.cInterfaz = Casilla(win, "Interfaz Clásica", "Naowh Forever como el de Elpingor, marcos de EllesmereUI, barras de Blizzard y lo demás con EllesmereUI (9 clases)")
+    win.cInterfaz = Casilla(win, "Interfaz Clásica", "Marcos de EllesmereUI, barras de Blizzard y lo demás con EllesmereUI (9 clases)")
     win.cInterfaz:SetPoint("TOPLEFT", 26, -205)
     win.cBG = Casilla(win, "Campos de batalla y arena", "Tiempos de bases (Capping) y barras de los enemigos con abalorio y DR (BattleGroundEnemies)")
     win.cBG:SetPoint("TOPLEFT", win.cInterfaz, "BOTTOMLEFT", 0, -14)
@@ -998,11 +1212,12 @@ local function Crear()
     win.ahora:SetPoint("RIGHT", win.instalar, "LEFT", -10, 0)
     win.volver = Boton(win, 150, "Volver a mi interfaz", Volver)
     win.volver:SetPoint("LEFT", win.instalar, "RIGHT", 10, 0)
-    -- 25-11: marcos de unidad de EllesmereUI / de Blizzard (lo hace /elpingor marcos).
-    win.marcos = Boton(win, 150, "", function() win:Hide() SlashCmdList.ELPINGORUI("marcos") end)
-    win.marcos:SetPoint("TOPLEFT", 10, -10)
+    -- 13-12: fuera la opción «Marcos de Blizzard» (y BetterBlizzFrames del paquete), con su sí. El botón solo
+    -- sale a quien ya los tenía de Blizzard, para que pueda volver a los de EllesmereUI (/elpingor marcos).
     win.barras = Boton(win, 150, "", function() win:Hide() SlashCmdList.ELPINGORUI("barras") end)
-    win.barras:SetPoint("TOPLEFT", win.marcos, "BOTTOMLEFT", 0, -4)
+    win.barras:SetPoint("TOPLEFT", 10, -10)
+    win.marcos = Boton(win, 150, "Marcos de EllesmereUI", function() win:Hide() SlashCmdList.ELPINGORUI("marcos") end)
+    win.marcos:SetPoint("TOPLEFT", win.barras, "BOTTOMLEFT", 0, -4)
 
     function win:Refrescar()
         for k, b in pairs(self.botonesPantalla) do
@@ -1013,7 +1228,7 @@ local function Crear()
         local nueva = inst and inst.version ~= C_AddOns.GetAddOnMetadata("ElpingorUI", "Version")
         self.instalar:SetText(not inst and "Instalar" or nueva and "Actualizar" or "Reinstalar")
         self.lAddons:SetText(TextoPlan())
-        self.marcos:SetText(ElpingorUIDB.marcosBlizzard and "Marcos de EllesmereUI" or "Marcos de Blizzard")
+        self.marcos:SetShown(ElpingorUIDB.marcosBlizzard and true or false)
         self.barras:SetText(ElpingorUIDB.barrasEUI and "Barras de Blizzard" or "Barras de EllesmereUI")
     end
 end
@@ -1191,7 +1406,9 @@ SLASH_ELPINGORUI2 = "/elpingorui"
 SlashCmdList.ELPINGORUI = function(msg)
     msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
     if msg == "fix" or msg == "arreglar" then Arreglar()
-    elseif msg == "marcos" then CambiarMarcos(not MarcosEUI())
+    elseif msg == "marcos" then
+        -- 13-12: ya solo se puede volver a los de EllesmereUI; los de Blizzard no se ofrecen.
+        if MarcosEUI() then print(P .. "ya usas los marcos de EllesmereUI.") else CambiarMarcos(true) end
     elseif msg == "barras" then CambiarBarras()
     elseif msg == "buffs" then
         -- 28-11: interruptor de la fila de buffos del marco: solo de combate <-> como estaba.
