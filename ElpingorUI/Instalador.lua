@@ -133,11 +133,14 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     -- 13-12 (su «quitalos del todo»): el mercado lo hace Naowh; LootTriage solo servía con Baganator.
     "Disenchantry", "ForeverQuestTint", "LFGForever", "LootTriage",
     -- 15-12 (suyo): Mastercraft ya trae los puntos de recolección en minimapa y mapa.
-    "GatherLite" }   -- Auctionator vuelve el 13-12 (sin Naowh)
+    "GatherLite",
+    -- 15-12: lo hace Forever Loot Sparkles : Herbs & Ores (los dos tocan los CVars de soft target y se pelean)
+    "Lueur" }   -- Auctionator vuelve el 13-12 (sin Naowh)
 local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS", "NaowhForever" }   -- 13-12: Naowh fuera
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
     ForeverProfessionMaster = "lo hace Mastercraft", CraftProfit = "lo hace Mastercraft",
-    Baganator = "bolsas de EllesmereUI", Syndicator = "bolsas de EllesmereUI" }
+    Baganator = "bolsas de EllesmereUI", Syndicator = "bolsas de EllesmereUI",
+    GatherLite = "lo hace Mastercraft", Lueur = "lo hace Forever Loot Sparkles" }
 
 local function Existe(a)
     local _, _, _, _, reason = C_AddOns.GetAddOnInfo(a)
@@ -842,7 +845,7 @@ local function AjustesFijos()
             end
             -- 15-12 (pedido suyo): los bufos del enemigo en el marco del objetivo. Salían solo 4, de 22 y sin
             -- tiempo: un Escudo divino o un Bloque de hielo quedaban fuera si el enemigo llevaba Fortaleza, Marca...
-            -- Ahora hasta 8 en una fila (8×24 + 7 = 199, cabe en el marco), de 24 y con su cuenta atrás.
+            -- Ahora de 24 y con su cuenta atrás (cuántos y en qué filas lo fija L15).
             if not ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
                 ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] = true
                 local uf = prof.addons.EllesmereUIUnitFrames
@@ -853,6 +856,25 @@ local function AjustesFijos()
                         t.buffSize = math.max(tonumber(t.buffSize) or 22, 24)
                         t.buffShowCooldownText = true
                         t.buffCooldownTextSize = 11
+                    end
+                end
+            end
+            -- 15-12 (pedido suyo: «cuando llegue al borde, una segunda fila hacia arriba»). El marco del objetivo
+            -- mide 169: 8 bufos de 24 en una fila (199) se salían por encima del retrato. Ahora filas de 6
+            -- (6×24 + 5 = 149) y hasta 12, que crecen hacia arriba (ancla arriba-izquierda, crecimiento auto).
+            -- El del jugador (hasta 16 de 22 en una fila) se metía igual: filas de 7 (7×22 + 6 = 160).
+            if not ElpingorUIDB.revisionVideo["L15:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L15:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                if type(uf) == "table" then
+                    local t = uf.target
+                    if type(t) == "table" and (t.buffAnchor or "topleft") == "topleft" then
+                        t.maxBuffs = math.max(tonumber(t.maxBuffs) or 4, 12)
+                        t.buffMaxPerRow = 6
+                    end
+                    local p = uf.player
+                    if type(p) == "table" and (p.buffAnchor or "topleft") == "topleft" then
+                        p.buffMaxPerRow = 7
                     end
                 end
             end

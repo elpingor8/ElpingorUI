@@ -533,6 +533,54 @@ do
         if type(s) == "table" and s.nodesWhen == "never" then s.nodesWhen = "tracking" end
     end)
 end
+-------------------------------------------------------------------------------
+-- 15-12 (repaso de los addons nuevos, una vez por cuenta; después cada uno lo mueve a su gusto):
+--   · Forever Trinket Menu: su barra salía en el centro (CENTER 0,120, encima del marco del jugador) o,
+--     movida a mano, encima del botón 5 y de la barra de experiencia. Va al hueco entre el chat y las
+--     barras de acción, pegada abajo, sin tocar la columna de «Restock Buttons» de EllesmerePoisons (sale
+--     con el vendedor abierto, justo a la izquierda del botón 1). La barra se crea en PLAYER_LOGIN, así que
+--     basta con dejarlo en su DB.
+--   · RareScanner: el cartel «nuevo sistema Wanted» (Set it up / Not now) salía al entrar; es opcional
+--     y social (compartir raros con otros), así que se da por visto. Se enciende en sus opciones si se quiere.
+-------------------------------------------------------------------------------
+do
+    local UNA_VEZ = {
+        ForeverTrinketMenu = { "trinketBarra", function()
+            _G.TrinketMenuDB = type(_G.TrinketMenuDB) == "table" and _G.TrinketMenuDB or {}
+            local db = _G.TrinketMenuDB
+            db.windowPosition = { point = "BOTTOMRIGHT", relativePoint = "BOTTOM", x = -447, y = 0 }
+            db.layoutVersion = 3
+        end },
+        RareScanner = { "rareScannerWanted", function()
+            _G.RareScannerDB = type(_G.RareScannerDB) == "table" and _G.RareScannerDB or {}
+            local db = _G.RareScannerDB
+            db.global = type(db.global) == "table" and db.global or {}
+            db.global.wantedIntroSeen = true
+        end },
+    }
+    local function Aplicar(nombre)
+        local u = UNA_VEZ[nombre]
+        if not u then return end
+        ElpingorUIDB = ElpingorUIDB or {}
+        if ElpingorUIDB[u[1]] then return end
+        ElpingorUIDB[u[1]] = true
+        u[2]()
+    end
+    local g = CreateFrame("Frame")
+    g:RegisterEvent("ADDON_LOADED")
+    g:SetScript("OnEvent", function(_, _, nombre)
+        if nombre == "ElpingorUI" then
+            -- Por si alguno cargó antes (sus barras y carteles salen después, en PLAYER_LOGIN). Se mira aquí
+            -- y no al leer el archivo: hasta ahora no está cargado ElpingorUIDB, que guarda el «ya hecho».
+            local cargado = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+            for otro in pairs(UNA_VEZ) do
+                if cargado and cargado(otro) then Aplicar(otro) end
+            end
+        else
+            Aplicar(nombre)
+        end
+    end)
+end
 local prof = CreateFrame("Frame")
 prof:RegisterEvent("ADDON_LOADED")
 prof:SetScript("OnEvent", function(_, _, nombre)
