@@ -560,7 +560,8 @@ do
         end } },
         -- 15-12 (lo pidió él): el temporizador de vuelo de EllesmereUI, encendido y arriba en el centro
         -- (en su sitio de serie tapaba la guía de RestedXP).
-        EllesmereUIForeverEssentials = { "vueloArriba", function()
+        -- vueloArriba2 (15-12): otra vez, porque el instalador de la 2.25/2.26 lo apagaba al «Actualizar».
+        EllesmereUIForeverEssentials = { "vueloArriba2", function()
             local db = _G.EllesmereUIDB
             if type(db) ~= "table" then return end
             db.flightTimer = type(db.flightTimer) == "table" and db.flightTimer or {}

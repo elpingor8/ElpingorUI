@@ -373,7 +373,8 @@ local function AjustesFijos()
             ElpingorUIDB.erroresEUI = true
             EllesmereUIDB.hideErrorMessages = true
         end
-        for _, k in ipairs({ "lootFeed", "flightTimer" }) do
+        -- 15-12: sin "flightTimer": el tiempo de vuelo de EllesmereUI se queda (lo enciende Retoques, flag vueloArriba2).
+        for _, k in ipairs({ "lootFeed" }) do
             if type(EllesmereUIDB[k]) ~= "table" then EllesmereUIDB[k] = {} end
             EllesmereUIDB[k].enabled = false
         end
