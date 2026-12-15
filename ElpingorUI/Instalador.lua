@@ -117,11 +117,11 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     "ForeverProfessionMaster", "CraftProfit",   -- 18-11: los cubría Mastercraft; desde el 24-11, Naowh
     "Baganator", "Syndicator",                   -- 13-12 (su «quita Baganator»): vuelve la bolsa de EllesmereUI
     -- 24-11: lo que ya hace Naowh Forever (y el módulo de Naowh que lo hace)
-    "ForeverTrinketMenu",                        -- Gear & Trinkets
-    "RareScanner", "HandyNotes", "HandyNotes_ForeverBooks",   -- Discovery
+    -- 15-12: ForeverTrinketMenu vuelve (Naowh ya no está; lo pidió él).
+    -- 15-12 (suyo): RareScanner, HandyNotes y HandyNotes_ForeverBooks vuelven (raros y libros en el mapa).
     "SkillUpForever",                                                   -- Professions (Mastercraft vuelve el 13-12)
-    "Lueur", "ForeverLootSparkles",              -- Glimmer
-    "ClassPetWatcher",                           -- aviso de mascota
+    -- 15-12 (suyo): Lueur y ForeverLootSparkles vuelven.
+    "ClassPetWatcher",                           -- aviso de mascota (15-12: no lo quiere)
     "Leatrix_Plus",                              -- sus automatismos los hace Naowh
     "WhatsTraining",                             -- Training
     "EllesmereUIResourceBars",                   -- swing timer (el recordatorio de bufos vuelve el 13-12)
