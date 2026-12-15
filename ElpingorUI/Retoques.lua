@@ -550,25 +550,62 @@ do
             local db = _G.TrinketMenuDB
             db.windowPosition = { point = "BOTTOMRIGHT", relativePoint = "BOTTOM", x = -447, y = 0 }
             db.layoutVersion = 3
-        end },
+        end,
+        -- 15-12 (lo pidió él): el mismo aspecto que el resto de la interfaz: skin plano (fondo oscuro y borde
+        -- negro fino, como EllesmereUI) y su letra, «Expressway», que registramos abajo en sus fuentes.
+        { "trinketEstilo", function()
+            _G.TrinketMenuDB = type(_G.TrinketMenuDB) == "table" and _G.TrinketMenuDB or {}
+            _G.TrinketMenuDB.skin = "flat"
+            _G.TrinketMenuDB.textFont = "ellesmere"
+        end } },
         RareScanner = { "rareScannerWanted", function()
             _G.RareScannerDB = type(_G.RareScannerDB) == "table" and _G.RareScannerDB or {}
             local db = _G.RareScannerDB
             db.global = type(db.global) == "table" and db.global or {}
             db.global.wantedIntroSeen = true
         end },
+        -- 15-12 (lo pidió él): placas con la misma textura de barra que toda la interfaz («Pixels Dark» de
+        -- EllesmereUI). EllesmereUI no la comparte en LibSharedMedia, así que la registramos abajo.
+        BetterBlizzPlates = { "bbpPixelsDark", function()
+            local db = _G.BetterBlizzPlatesDB
+            if type(db) ~= "table" then return end
+            db.customTexture, db.customTextureFriendly = "Pixels Dark (EllesmereUI)", "Pixels Dark (EllesmereUI)"
+            db.customTextureSelf, db.customTextureSelfMana = "Pixels Dark (EllesmereUI)", "Pixels Dark (EllesmereUI)"
+            db.useCustomTextureForBars, db.useCustomTextureForEnemy, db.useCustomTextureForFriendly = true, true, true
+        end },
     }
-    local function Aplicar(nombre)
-        local u = UNA_VEZ[nombre]
-        if not u then return end
+    local function RegistrarTextura()
+        local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
+        if LSM then
+            LSM:Register("statusbar", "Pixels Dark (EllesmereUI)",
+                [[Interface\AddOns\EllesmereUI\media\textures\pixels-dark.tga]])
+        end
+    end
+    -- La letra de EllesmereUI en la lista de fuentes de Trinket Menu (no se guarda: se pone en cada carga).
+    local function RegistrarLetraTrinket()
+        local t = _G.ForeverTrinketMenuEventFrame
+        if t and type(t.TEXT_FONTS) == "table" then
+            t.TEXT_FONTS.ellesmere = [[Interface\AddOns\EllesmereUI\media\fonts\EUI Highway.ttf]]
+            if t.ApplyTextStyle then pcall(t.ApplyTextStyle, t) end
+        end
+    end
+    local function Uno(u)
         ElpingorUIDB = ElpingorUIDB or {}
         if ElpingorUIDB[u[1]] then return end
         ElpingorUIDB[u[1]] = true
         u[2]()
     end
+    local function Aplicar(nombre)
+        local u = UNA_VEZ[nombre]
+        if not u then return end
+        Uno(u)
+        if type(u[3]) == "table" then Uno(u[3]) end
+        if nombre == "ForeverTrinketMenu" then RegistrarLetraTrinket() end
+    end
     local g = CreateFrame("Frame")
     g:RegisterEvent("ADDON_LOADED")
     g:SetScript("OnEvent", function(_, _, nombre)
+        if nombre == "ElpingorUI" or nombre == "BetterBlizzPlates" then RegistrarTextura() end
         if nombre == "ElpingorUI" then
             -- Por si alguno cargó antes (sus barras y carteles salen después, en PLAYER_LOGIN). Se mira aquí
             -- y no al leer el archivo: hasta ahora no está cargado ElpingorUIDB, que guarda el «ya hecho».
