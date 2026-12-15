@@ -102,7 +102,8 @@ local function Loaded(a) return C_AddOns.IsAddOnLoaded(a) end
 local NECESARIOS = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "BetterBlizzPlates",
     "EllesmereUIUnitFrames", "EllesmereUIRaidFrames", "EllesmereUIMinimap",
     "EllesmereUIChat", "EllesmereUIBags", "EllesmereUIDamageMeters", "EllesmereUIQoL", "BetterBlizzFrames",
-    "GearQuestForever",                          -- 24-11: equipo para subir de nivel (más su módulo de clase, abajo)
+    -- 15-12 (su lista definitiva): GearQuest fuera; el equipo para subir lo da Forever Leveling BiS.
+    "SexyInterrupter", "SexyEditMode",           -- 15-12: los cortes del grupo (sustituyen a Kicks/Corte/Interrupción nuestros)
     "ForeverDungeonJournal", "Mastercraft", "Auctionator",   -- 13-12 (su «quita Naowh»): mazmorras, profesiones y subasta
     "EUIAddonSkins",   -- 13-12 (lo instaló él): pinta Questie, DungeonJournal, Attune… con el estilo de EllesmereUI
     "EllesmereUICooldownManager", "EllesmereUIAuraBuffReminders",   -- 13-12 (su «sí»): CDM y recordatorio de bufos vuelven
@@ -131,16 +132,20 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     -- 11-12: ProcDoc se queda (decisión suya): ya no se apaga.
     "QuestieTrace", "BlizzMove_Debug", "MiniCC", "MiniAuras",
     -- 13-12 (su «quitalos del todo»): el mercado lo hace Naowh; LootTriage solo servía con Baganator.
-    "Disenchantry", "ForeverQuestTint", "LFGForever", "LootTriage",
+    -- 15-12 (su lista definitiva): LFG Forever vuelve; Forever Fishing y GearQuest salen.
+    "Disenchantry", "ForeverQuestTint", "LootTriage", "ForeverFishing",
+    "ProcDoc",                                   -- 15-12 (suyo): los procs los avisa HIVE Combat
     -- 15-12 (suyo): Mastercraft ya trae los puntos de recolección en minimapa y mapa.
     "GatherLite",
     -- 15-12: lo hace Forever Loot Sparkles : Herbs & Ores (los dos tocan los CVars de soft target y se pelean)
     "Lueur" }   -- Auctionator vuelve el 13-12 (sin Naowh)
-local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS", "NaowhForever" }   -- 13-12: Naowh fuera
+local SOBRAN_PREFIJOS = { "Details_", "Bagnon_", "AtlasLoot", "AtlasBIS", "NaowhForever",   -- 13-12: Naowh fuera
+    "GearQuestForever" }   -- 15-12: GearQuest y sus módulos de clase (lo hace Forever Leveling BiS)
 local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINameplates = "placas con BetterBlizzPlates",
     ForeverProfessionMaster = "lo hace Mastercraft", CraftProfit = "lo hace Mastercraft",
     Baganator = "bolsas de EllesmereUI", Syndicator = "bolsas de EllesmereUI",
-    GatherLite = "lo hace Mastercraft", Lueur = "lo hace Forever Loot Sparkles" }
+    GatherLite = "lo hace Mastercraft", Lueur = "lo hace Forever Loot Sparkles",
+    GearQuestForever = "lo hace Forever Leveling BiS", ProcDoc = "lo hace HIVE Combat" }
 
 local function Existe(a)
     local _, _, _, _, reason = C_AddOns.GetAddOnInfo(a)
@@ -167,8 +172,6 @@ local function PlanAddons()
         if not (a == "BetterBlizzFrames" and not blizz) then Falta(a) end
     end
     if not blizz then Falta("EllesmereUIResourceBars") end
-    local _, clase = (UnitClass or function() end)("player")
-    if clase then Falta("GearQuestForever_" .. clase) end      -- el módulo de GearQuest de su clase
     local total = C_AddOns.GetNumAddOns and C_AddOns.GetNumAddOns() or 0
     for i = 1, total do
         local name = C_AddOns.GetAddOnInfo(i)

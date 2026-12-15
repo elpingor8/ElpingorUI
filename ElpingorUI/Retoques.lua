@@ -632,6 +632,71 @@ do
         end
     end)
 end
+-------------------------------------------------------------------------------
+-- 15-12 (lo pidió él): los addons nuevos con la letra y el aspecto de EllesmereUI.
+--   · SexyInterrupter (y todo lo «Sexy»): SexyEditMode acepta temas de colores. Registramos «EllesmereUI»
+--     en cada carga (fondo y borde de los paneles de EllesmereUI, acento turquesa, borde recto de 1 px,
+--     letra Expressway) y, una vez por cuenta, lo dejamos elegido, con la barra «Pixels Dark» y el estilo
+--     común encendido para SexyInterrupter. Va en la carga de SexyEditMode: SexyInterrupter lee el estilo
+--     en cuanto carga, justo después. Luego cada uno lo cambia en /sem si quiere.
+--   · HIVE Combat: su letra a Expressway, una vez por cuenta (fontV2 = su marca de «ya elegido»).
+--   · LFG Forever usa las letras del juego: ya sigue a EllesmereUI sin tocar nada.
+-------------------------------------------------------------------------------
+do
+    local TEX = "Pixels Dark (EllesmereUI)"
+    local function LSM() return LibStub and LibStub("LibSharedMedia-3.0", true) end
+    local function Tema()
+        local sem = LibStub and LibStub("SexyEditMode-1.0", true)
+        if not (sem and sem.RegisterColorTheme) then return end
+        local l = LSM()
+        if l then l:Register("statusbar", TEX, [[Interface\AddOns\EllesmereUI\media\textures\pixels-dark.tga]]) end
+        sem:RegisterColorTheme("ellesmere", {
+            name = "EllesmereUI",
+            BG = { 0.069, 0.058, 0.047 }, EDGE = { 0.115, 0.105, 0.095 }, BAND = { 0.095, 0.085, 0.075 },
+            ROWBG = { 0.105, 0.095, 0.085 }, TITLE = { 1, 1, 1 }, ACCENT = { 12/255, 210/255, 157/255 },
+            they = { 12/255, 210/255, 157/255 }, pillBase = { 0.09, 0.08, 0.07 },
+            side = { 0.055, 0.047, 0.038 }, line = { 0.14, 0.13, 0.12 }, sel = { 0.13, 0.12, 0.11 },
+            text = { 0.92, 0.92, 0.92 }, muted = { 0.60, 0.60, 0.60 },
+            font = function() local x = LSM(); return x and x:Fetch("font", "Expressway", true) end,
+        })
+        ElpingorUIDB = ElpingorUIDB or {}
+        if ElpingorUIDB.sexyEllesmere then return end
+        ElpingorUIDB.sexyEllesmere = true
+        _G.SexyEditModeDB = type(_G.SexyEditModeDB) == "table" and _G.SexyEditModeDB or {}
+        local db = _G.SexyEditModeDB
+        db.style = type(db.style) == "table" and db.style or {}
+        local s = db.style
+        s.use = type(s.use) == "table" and s.use or {}
+        s.theme, s.barTexture, s.textFont, s.titleFont = "ellesmere", "lsm:" .. TEX, "lsm:Expressway", "lsm:Expressway"
+        s.use.SexyInterrupter, s.use.SexyEditMode = true, true
+    end
+    local g = CreateFrame("Frame")
+    g:RegisterEvent("ADDON_LOADED")
+    g:RegisterEvent("PLAYER_LOGIN")
+    g:SetScript("OnEvent", function(_, ev, nombre)
+        if ev == "ADDON_LOADED" and nombre == "SexyEditMode" then Tema() end
+        if ev == "PLAYER_LOGIN" then
+            -- SexyInterrupter: filas rectas y barras con el color de la clase (como los marcos de EllesmereUI);
+            -- de serie eran redondeadas y doradas. Su perfil ya está cargado (AceDB) en el login.
+            local si = _G.SexyInterrupter
+            local p = si and si.db and si.db.profile
+            ElpingorUIDB = ElpingorUIDB or {}
+            if p and type(p.ui) == "table" and not ElpingorUIDB.sexyFilas then
+                ElpingorUIDB.sexyFilas = true
+                if type(p.ui.window) == "table" then p.ui.window.square = true end
+                if type(p.ui.bars) == "table" then p.ui.bars.useclasscolor = true end
+                if si.UpdateFrames then pcall(si.UpdateFrames, si) end
+            end
+            -- HIVE prepara su tabla en su propia carga; aquí ya es la que usa.
+            local h = _G.HIVECombatDB
+            ElpingorUIDB = ElpingorUIDB or {}
+            if type(h) == "table" and not ElpingorUIDB.hiveLetra then
+                ElpingorUIDB.hiveLetra = true
+                h.font, h.fontV2 = "lsm:Expressway", true
+            end
+        end
+    end)
+end
 local prof = CreateFrame("Frame")
 prof:RegisterEvent("ADDON_LOADED")
 prof:SetScript("OnEvent", function(_, _, nombre)
