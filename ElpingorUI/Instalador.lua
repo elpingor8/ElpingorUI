@@ -593,6 +593,15 @@ local function AjustesFijos()
                 prof.enableVendorTreasure = false
             end
         end
+        -- 15-12 (lo pidió él): fuera el temporizador de vuelo de RestedXP, que salía encima de su guía;
+        -- ya lo lleva el de EllesmereUI, arriba en el centro. Una vez por perfil.
+        ElpingorUIDB.rxpVuelo = ElpingorUIDB.rxpVuelo or {}
+        for nombre, prof in pairs(RXPSettings.profiles) do
+            if not ElpingorUIDB.rxpVuelo[tostring(nombre)] and type(prof) == "table" then
+                ElpingorUIDB.rxpVuelo[tostring(nombre)] = true
+                prof.showFlightTimers = false
+            end
+        end
     end
     -- 12-12 (revisión del vídeo de mazmorra): el «Run Panel» de Naowh en una línea (compacto) para que no
     -- llene el lado derecho en combate, y fuera el letrero grande de talentos de Naowh (Blizzard ya avisa con

@@ -558,6 +558,20 @@ do
             _G.TrinketMenuDB.skin = "flat"
             _G.TrinketMenuDB.textFont = "ellesmere"
         end } },
+        -- 15-12 (lo pidió él): el temporizador de vuelo de EllesmereUI, encendido y arriba en el centro
+        -- (en su sitio de serie tapaba la guía de RestedXP).
+        EllesmereUIForeverEssentials = { "vueloArriba", function()
+            local db = _G.EllesmereUIDB
+            if type(db) ~= "table" then return end
+            db.flightTimer = type(db.flightTimer) == "table" and db.flightTimer or {}
+            db.flightTimer.enabled = true
+            db.flightTimer.pos = { point = "TOP", relPoint = "TOP", x = 0, y = -60 }
+        end },
+        -- 15-12 (él la encendió): la ficha de personaje de EllesmereUI, con el nivel de objeto de cada pieza
+        -- y el medio. Va en la carga de EllesmereUI, que la lee al cargar.
+        EllesmereUIBlizzardSkin = { "fichaPersonaje", function()
+            if type(_G.EllesmereUIDB) == "table" then _G.EllesmereUIDB.themedCharacterSheet = true end
+        end },
         RareScanner = { "rareScannerWanted", function()
             _G.RareScannerDB = type(_G.RareScannerDB) == "table" and _G.RareScannerDB or {}
             local db = _G.RareScannerDB
