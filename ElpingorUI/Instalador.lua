@@ -124,7 +124,7 @@ local SOBRAN = { "SkillCapped", "EllesmereUINameplates", "oGlowClassic", "Leatri
     -- 15-12 (suyo): Lueur y ForeverLootSparkles vuelven.
     "ClassPetWatcher",                           -- aviso de mascota (15-12: no lo quiere)
     "Leatrix_Plus",                              -- sus automatismos los hace Naowh
-    "WhatsTraining",                             -- Training
+    -- 18-12 (suyo): What's Training vuelve (qué hechizos aprender en cada nivel).
     "EllesmereUIResourceBars",                   -- swing timer (el recordatorio de bufos vuelve el 13-12)
     "EllesmereUIMythicTimer",                    -- sin M+ en Forever (14-12: Quickdraw se queda, lo usa con la Y)
     -- 04-12 (revisión de addons, su «Limpieza segura»): QuestieTrace solo recoge datos para Questie,
