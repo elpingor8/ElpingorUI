@@ -846,6 +846,19 @@ local function AjustesFijos()
                     end
                 end
             end
+            -- 19-12 (captura de su amigo en una BG de 40): sin tamaño propio para 40, la banda salía con los marcos
+            -- de grupo pequeño y tapaba media pantalla. Tamaño de 40 más pequeño (8 grupos x 72 = 576 de ancho).
+            if not ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] = true
+                local rf = prof.addons.EllesmereUIRaidFrames
+                if type(rf) == "table" then
+                    rf.raidSizeOverrides = type(rf.raidSizeOverrides) == "table" and rf.raidSizeOverrides
+                        or { _topLeftAnchored = true, _cornerAnchored = true }
+                    local o = type(rf.raidSizeOverrides[40]) == "table" and rf.raidSizeOverrides[40] or { offsetX = 0, offsetY = 0 }
+                    o.width, o.height = 72, 34
+                    rf.raidSizeOverrides[40] = o
+                end
+            end
             -- 14-12: FPS y ping en el minimapa (lo daba Naowh; ahora el de EllesmereUIMinimap).
             if not ElpingorUIDB.revisionVideo["L13:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
                 ElpingorUIDB.revisionVideo["L13:" .. tostring(nombre)] = true

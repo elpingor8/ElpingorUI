@@ -581,12 +581,20 @@ do
         end },
         -- 15-12 (lo pidió él): placas con la misma textura de barra que toda la interfaz («Pixels Dark» de
         -- EllesmereUI). EllesmereUI no la comparte en LibSharedMedia, así que la registramos abajo.
-        BetterBlizzPlates = { "bbpPixelsDark", function()
+        -- 18-12 (suyo: «siempre se ven rojos, no sé cuándo tengo aggro»): color por amenaza encendido.
+        -- Sin aggro: rojo de siempre; cogiendo aggro: naranja; te pega a ti: amarillo.
+        BetterBlizzPlates = { "bbpAmenaza", function()
             local db = _G.BetterBlizzPlatesDB
             if type(db) ~= "table" then return end
             db.customTexture, db.customTextureFriendly = "Pixels Dark (EllesmereUI)", "Pixels Dark (EllesmereUI)"
             db.customTextureSelf, db.customTextureSelfMana = "Pixels Dark (EllesmereUI)", "Pixels Dark (EllesmereUI)"
             db.useCustomTextureForBars, db.useCustomTextureForEnemy, db.useCustomTextureForFriendly = true, true, true
+            db.enemyColorThreat, db.threatColorAlwaysOn = true, true   -- AlwaysOn: también fuera de mazmorras
+            db.enemyColorThreatCombatOnly, db.enemyColorThreatHideSolo, db.threatColorNameOnly = false, false, false
+            db.dpsOrHealNoAggroColorRGB      = { 0.8, 0.1, 0.1, 1 }
+            db.dpsOrHealGainingAggroColorRGB = { 1, 0.5, 0, 1 }
+            db.dpsOrHealTargetAggroColorRGB  = { 1, 0.85, 0, 1 }
+            db.dpsOrHealFullAggroColorRGB    = { 1, 0.85, 0, 1 }
         end },
     }
     local function RegistrarTextura()
