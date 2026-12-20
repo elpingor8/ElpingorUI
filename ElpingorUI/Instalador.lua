@@ -848,8 +848,9 @@ local function AjustesFijos()
             end
             -- 19-12 (captura de su amigo en una BG de 40): sin tamaño propio para 40, la banda salía con los marcos
             -- de grupo pequeño y tapaba media pantalla. Tamaño de 40 más pequeño (8 grupos x 72 = 576 de ancho).
-            if not ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
-                ElpingorUIDB.revisionVideo["L14:" .. tostring(nombre)] = true
+            -- (20-12: era «L14», repetido con el de los bufos del objetivo; en perfiles ya instalados no se aplicaba.)
+            if not ElpingorUIDB.revisionVideo["L16:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L16:" .. tostring(nombre)] = true
                 local rf = prof.addons.EllesmereUIRaidFrames
                 if type(rf) == "table" then
                     rf.raidSizeOverrides = type(rf.raidSizeOverrides) == "table" and rf.raidSizeOverrides
@@ -901,6 +902,60 @@ local function AjustesFijos()
                     local p = uf.player
                     if type(p) == "table" and (p.buffAnchor or "topleft") == "topleft" then
                         p.buffMaxPerRow = 7
+                    end
+                end
+            end
+            -- 20-12 (pedido suyo, «todos los tuyos»): los debufos del objetivo salían todos (hasta 20 de 30 en
+            -- una fila) y se metían en el medidor. Ahora solo los del jugador, al ancho de la vida (marco de 170):
+            -- filas de 6 de 27 (6×27 + 5 = 167) que bajan las que hagan falta (hasta 30). Bufos: en banda no se
+            -- veían todos con 12; ahora hasta 32, filas de 7 de 23 (7×23 + 6 = 167) que suben.
+            if not ElpingorUIDB.revisionVideo["L17:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L17:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                local t = type(uf) == "table" and uf.target
+                if type(t) == "table" then
+                    t.onlyPlayerDebuffs = true
+                    t.debuffSize, t.debuffMaxPerRow, t.maxDebuffs = 27, 6, 30
+                    t.debuffAnchor, t.debuffGrowth = "bottomleft", "auto"
+                    if t.showBuffs ~= false then
+                        t.buffSize, t.buffMaxPerRow, t.maxBuffs = 23, 7, 32
+                    end
+                end
+            end
+            -- 20-12 (pedido suyo): encima del marco del jugador, solo los bufos de banda (todas las familias de
+            -- Forever: Fortaleza, Marca, Intelecto, Bendiciones, Grito...), frascos, elixires y Bien alimentado.
+            -- Todos los demás, en la barra de arriba a la derecha, siempre a la vista (era «al pasar el ratón»)
+            -- y en hasta 4 filas de 10. Los ids se sacan en el juego de las listas de EllesmereUI.
+            if not ElpingorUIDB.revisionVideo["L18:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L18:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                if type(uf) == "table" then
+                    local p = uf.player
+                    local fam = EllesmereUI and EllesmereUI.FOREVER_BUFF_FAMILIES
+                    local pre = EllesmereUI and EllesmereUI.BUFF_PRESETS and EllesmereUI.BUFF_PRESETS.spells
+                    if type(p) == "table" and type(fam) == "table" then
+                        local lista, visto = {}, {}
+                        local function Mete(id)
+                            if type(id) == "number" and not visto[id] then visto[id] = true; lista[#lista + 1] = id end
+                        end
+                        for _, f in pairs(fam) do
+                            if type(f) == "table" and type(f.ids) == "table" then for _, id in ipairs(f.ids) do Mete(id) end end
+                        end
+                        local cons = type(pre) == "table" and pre.consumables
+                        if type(cons) == "table" then
+                            for id in pairs(cons) do if id ~= 433 and id ~= 430 then Mete(id) end end  -- sin comer/beber
+                        end
+                        for _, id in ipairs({ 19705, 19706, 19707, 19708, 19709, 19710, 19711, 24799, 25661,
+                            18125, 18141, 18191, 18192, 18193, 18194, 22730, 23697, 25694, 25941 }) do Mete(id) end  -- Bien alimentado
+                        p.buffShowAll, p.buffHasDuration = false, false
+                        p.buffFilters, p.buffNegFilters = nil, nil
+                        p.buffSpells = lista
+                    end
+                    local pab = uf.playerAuraBars
+                    local db = type(pab) == "table" and pab.defaultBuffs
+                    if type(db) == "table" then
+                        db.visibility = "always"
+                        db.iconsPerRow, db.maxRows, db.maxTotal = 10, 4, 40
                     end
                 end
             end
