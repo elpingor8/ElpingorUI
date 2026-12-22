@@ -374,9 +374,11 @@ local function AjustesFijos()
             EllesmereUIDB.hideErrorMessages = true
         end
         -- 15-12: sin "flightTimer": el tiempo de vuelo de EllesmereUI se queda (lo enciende Retoques, flag vueloArriba2).
-        for _, k in ipairs({ "lootFeed" }) do
-            if type(EllesmereUIDB[k]) ~= "table" then EllesmereUIDB[k] = {} end
-            EllesmereUIDB[k].enabled = false
+        -- 22-12: una vez por cuenta (antes en cada carga: a quien lo encendía se le volvía a apagar).
+        if not ElpingorUIDB.sinLootFeed then
+            ElpingorUIDB.sinLootFeed = true
+            if type(EllesmereUIDB.lootFeed) ~= "table" then EllesmereUIDB.lootFeed = {} end
+            EllesmereUIDB.lootFeed.enabled = false
         end
         -- 25-11: marco de tiradas de botín de EllesmereUI encendido (viene apagado de fábrica y Naowh no tiene).
         -- Una vez por perfil: si alguien lo apaga luego en /eui, se respeta.
@@ -855,9 +857,10 @@ local function AjustesFijos()
                 if type(rf) == "table" then
                     rf.raidSizeOverrides = type(rf.raidSizeOverrides) == "table" and rf.raidSizeOverrides
                         or { _topLeftAnchored = true, _cornerAnchored = true }
-                    local o = type(rf.raidSizeOverrides[40]) == "table" and rf.raidSizeOverrides[40] or { offsetX = 0, offsetY = 0 }
-                    o.width, o.height = 72, 34
-                    rf.raidSizeOverrides[40] = o
+                    -- 22-12: solo si no hay ya un tamaño de 40: el que haya puesto cada uno se respeta.
+                    if type(rf.raidSizeOverrides[40]) ~= "table" then
+                        rf.raidSizeOverrides[40] = { offsetX = 0, offsetY = 0, width = 72, height = 34 }
+                    end
                 end
             end
             -- 14-12: FPS y ping en el minimapa (lo daba Naowh; ahora el de EllesmereUIMinimap).
@@ -1285,6 +1288,14 @@ local function Casilla(parent, txt, sub)
     return c
 end
 
+-- 22-12: reinstalar borra lo que cada uno haya cambiado, así que se pregunta antes. Actualizar ya no pasa por aquí.
+StaticPopupDialogs["ELPINGORUI_REINSTALAR"] = {
+    text = "ElpingorUI: reinstalar pone la interfaz de cero.\nPerderás lo que hayas cambiado a mano: posiciones, tamaños, barras y ajustes.\n\nPara actualizar NO hace falta: las novedades ya están puestas.",
+    button1 = "Reinstalar", button2 = "Cancelar",
+    OnAccept = function(_, data) data() end,
+    timeout = 0, whileDead = true, hideOnEscape = true, showAlert = true,
+}
+
 local function Crear()
     win = CreateFrame("Frame", "ElpingorUIInstalador", UIParent, "BackdropTemplate")
     win:SetSize(560, 520)
@@ -1344,8 +1355,12 @@ local function Crear()
     nota:SetPoint("BOTTOM", 0, 58)
 
     win.instalar = Boton(win, 200, "Instalar", function()
-        Instalar(win.pantalla, { interfaz = win.cInterfaz:GetChecked(), bg = win.cBG:GetChecked(),
-            misiones = win.cMis:GetChecked(), addons = win.cAddons:GetChecked() })
+        local pantalla = win.pantalla
+        local opc = { interfaz = win.cInterfaz:GetChecked(), bg = win.cBG:GetChecked(),
+            misiones = win.cMis:GetChecked(), addons = win.cAddons:GetChecked() }
+        if not ElpingorUIDB.instalado then Instalar(pantalla, opc) return end
+        local dlg = StaticPopup_Show("ELPINGORUI_REINSTALAR")
+        if dlg then dlg.data = function() Instalar(pantalla, opc) end end
     end)
     win.instalar:SetPoint("BOTTOM", 0, 20)
     win.ahora = Boton(win, 110, "Ahora no", function()
@@ -1368,8 +1383,7 @@ local function Crear()
         end
         self.volver:SetEnabled(ElpingorUIDB.copia ~= nil)
         local inst = ElpingorUIDB.instalado
-        local nueva = inst and inst.version ~= C_AddOns.GetAddOnMetadata("ElpingorUI", "Version")
-        self.instalar:SetText(not inst and "Instalar" or nueva and "Actualizar" or "Reinstalar")
+        self.instalar:SetText(inst and "Reinstalar" or "Instalar")   -- 22-12: actualizar es solo (PLAYER_LOGIN)
         self.lAddons:SetText(TextoPlan())
         self.marcos:SetShown(ElpingorUIDB.marcosBlizzard and true or false)
         self.barras:SetText(ElpingorUIDB.barrasEUI and "Barras de Blizzard" or "Barras de EllesmereUI")
@@ -1576,16 +1590,18 @@ ev:SetScript("OnEvent", function()
         ElpingorUIDB.instalado.avisado = true
         print(P .. "instalada (pantalla " .. NOMBRE_PANTALLA[ElpingorUIDB.instalado.pantalla] .. "). Instalador: /elpingor")
     end
-    -- Versión nueva del addon: se avisa una vez por versión (no se instala sola).
+    -- 22-12 (a su amigo «Actualizar» le borró todo lo que tenía colocado): actualizar ya no reinstala. Las novedades
+    -- llegan solas por AjustesFijos (ADDON_LOADED), cada una UNA vez, y lo demás de cada uno no se toca. Aquí solo
+    -- se apunta la versión y se dice. REGLA: toda novedad de diseño va en AjustesFijos con su marca, y si toca algo
+    -- que la gente ajusta (posición, tamaño, barras), solo cuando siga con el valor que traía el paquete.
     local actual = C_AddOns.GetAddOnMetadata("ElpingorUI", "Version")
     local inst = ElpingorUIDB.instalado
-    -- En el PC de Elpingor (ElpingorUIDB.autor) los perfiles del paquete salen de los suyos: «Actualizar»
-    -- le pondría encima la copia genérica (18-11 le movió cosas). Ahí la versión se apunta sin avisar.
-    if inst and ElpingorUIDB.autor and inst.version ~= actual then inst.version = actual end
-    if inst and inst.version ~= actual and ElpingorUIDB.avisoVersion ~= actual then
-        ElpingorUIDB.avisoVersion = actual
-        print(P .. "versión " .. tostring(actual) .. " (tenías la " .. tostring(inst.version) .. "): novedades en el "
-            .. "instalador. Abre /elpingor y pulsa «Actualizar» cuando quieras. Si algo se ve mal: /elpingor fix")
+    if inst and inst.version ~= actual then
+        if not ElpingorUIDB.autor then   -- en el PC de Elpingor, sin avisar
+            print(P .. "actualizada a la versión " .. tostring(actual) .. " (tenías la " .. tostring(inst.version)
+                .. "). Lo que tenías colocado se queda como estaba; no tienes que hacer nada. Si algo se ve mal: /elpingor fix")
+        end
+        inst.version = actual
     end
     if not ElpingorUIDB.instalado and not ElpingorUIDB.omitido then C_Timer.After(2, Abrir) end
 end)

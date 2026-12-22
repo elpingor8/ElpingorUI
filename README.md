@@ -3,7 +3,7 @@
 La interfaz de **WoW Forever** de Elpingor. Gratis.
 Antes de nada, pásate por el canal: **YouTube, Instagram y TikTok: [@elpingor8](https://www.youtube.com/@elpingor8)** · Twitch: [twitch.tv/elpingor8](https://twitch.tv/elpingor8)
 
-Versión actual: **2.31**
+Versión actual: **2.32**
 
 ## Instalar (la primera vez, unos 5 minutos)
 
@@ -16,7 +16,7 @@ Versión actual: **2.31**
 
 ## Actualizar
 
-En WowUp, **Actualizar todo**. Luego, en el juego: `/elpingor` > **Actualizar**.
+En WowUp, **Actualizar todo**. Ya está: al entrar al juego, las novedades se ponen solas y lo que hayas colocado a tu manera se queda como estaba.
 
 ## Créditos
 
