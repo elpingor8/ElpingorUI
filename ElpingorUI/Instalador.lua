@@ -145,7 +145,8 @@ local POR_QUE = { EllesmereUIActionBars = "barras de Blizzard", EllesmereUINamep
     ForeverProfessionMaster = "lo hace Mastercraft", CraftProfit = "lo hace Mastercraft",
     Baganator = "bolsas de EllesmereUI", Syndicator = "bolsas de EllesmereUI",
     GatherLite = "lo hace Mastercraft", Lueur = "lo hace Forever Loot Sparkles",
-    GearQuestForever = "lo hace Forever Leveling BiS", ProcDoc = "lo hace HIVE Combat" }
+    GearQuestForever = "lo hace Forever Leveling BiS", ProcDoc = "lo hace HIVE Combat",
+    OpenMap = "lo hace UnrealWorld" }
 
 local function Existe(a)
     local _, _, _, _, reason = C_AddOns.GetAddOnInfo(a)
@@ -172,6 +173,7 @@ local function PlanAddons()
         if not (a == "BetterBlizzFrames" and not blizz) then Falta(a) end
     end
     if not blizz then Falta("EllesmereUIResourceBars") end
+    Falta("UnrealWorld")   -- 22-12 (suyo): el mapa, en lugar de OpenMap
     local total = C_AddOns.GetNumAddOns and C_AddOns.GetNumAddOns() or 0
     for i = 1, total do
         local name = C_AddOns.GetAddOnInfo(i)
@@ -187,6 +189,7 @@ local function PlanAddons()
     for _, a in ipairs(SOBRAN) do
         if not (a == "EllesmereUIResourceBars" and not blizz) and not (a == "EllesmereUIActionBars" and barrasEUI) then Sobra(a) end
     end
+    if Existe("UnrealWorld") then Sobra("OpenMap") end   -- 22-12: solo si tiene el que lo sustituye
     if blizz then Sobra("EllesmereUIResourceBars") else Sobra("BetterBlizzFrames") end
     local n = C_AddOns.GetNumAddOns and C_AddOns.GetNumAddOns() or 0
     for i = 1, n do
@@ -990,6 +993,59 @@ do
     end)
 end
 
+-- 22-12 (al brujo de su amigo no le entraban solas las habilidades nuevas en el bloque del centro). EllesmereUI
+-- guarda una lista de habilidades escondidas por clase (__ghost_cd). Si la ficha de la clase no lleva la marca
+-- _barFilterModelV6 y su lista ya tiene algo, mete ahí TODAS las demás, también las que aún no se han aprendido; y
+-- al importar un perfil se copian las escondidas del que hubiera activo. Aquí, en los perfiles «ElpingorUI »:
+--   · la marca se pone siempre, para que ese paso no vuelva a esconder nada;
+--   · las escondidas se vacían UNA vez por perfil y clase (y otra al reinstalar). Lo que alguien esconda después se
+--     respeta, y el orden y lo añadido a mano no se tocan.
+local function SacarEscondidasCDM()
+    local sa = type(EllesmereUIDB) == "table" and EllesmereUIDB.spellAssignments
+    if type(sa) ~= "table" or type(sa.profiles) ~= "table" then return 0 end
+    ElpingorUIDB.cdmEscondidas = ElpingorUIDB.cdmEscondidas or {}
+    local hechas, n = ElpingorUIDB.cdmEscondidas, 0
+    for nombre, perfil in pairs(sa.profiles) do
+        if tostring(nombre):find("^ElpingorUI ") and type(perfil) == "table" and type(perfil.specProfiles) == "table" then
+            for spec, ficha in pairs(perfil.specProfiles) do
+                if type(ficha) == "table" then
+                    ficha._barFilterModelV6 = true
+                    ficha._importGhostMode = nil
+                    local clave = tostring(nombre) .. ":" .. tostring(spec)
+                    if not hechas[clave] then
+                        hechas[clave] = true
+                        local g = type(ficha.barSpells) == "table" and ficha.barSpells.__ghost_cd
+                        local lista = type(g) == "table" and g.assignedSpells
+                        if type(lista) == "table" then
+                            for i = #lista, 1, -1 do
+                                local id = lista[i]
+                                local suya = type(g.customSpellIDs) == "table" and g.customSpellIDs[id]
+                                if type(id) == "number" and id > 0 and not suya then table.remove(lista, i); n = n + 1 end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return n
+end
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("ADDON_LOADED")
+    f:SetScript("OnEvent", function(self, _, name)
+        if name ~= "ElpingorUI" then return end
+        self:UnregisterEvent("ADDON_LOADED")
+        if not (ElpingorUIDB and ElpingorUIDB.instalado) then return end
+        local ok, n = pcall(SacarEscondidasCDM)
+        if ok and n > 0 then
+            C_Timer.After(6, function()
+                print(P .. "el bloque del centro tenía " .. n .. " habilidades escondidas: ya salen solas al aprenderlas.")
+            end)
+        end
+    end)
+end
+
 -- 02-12 · EllesmereUI 10 saca en una instalación nueva su asistente de inicio y un aviso de la 10.0, y
 -- taparían a nuestro instalador. EllesmereUI ya cargó (OptionalDeps) y decidió en su ADDON_LOADED; la
 -- ventana sale después de PLAYER_LOGIN. Si ElpingorUI aún no está instalado, se cierra aquí: el perfil
@@ -1184,6 +1240,10 @@ local function Instalar(pantalla, opc)
                     applyUIScale = true, autoAssignSpecs = true, cleanSlate = true,
                 })
                 if not ok then fallos[#fallos + 1] = e.name .. " (" .. tostring(err) .. ")" end
+                -- 22-12: el perfil recién importado hereda las escondidas del que estaba activo: se vacían al recargar
+                for clave in pairs(ElpingorUIDB.cdmEscondidas or {}) do
+                    if clave:sub(1, #e.name + 1) == e.name .. ":" then ElpingorUIDB.cdmEscondidas[clave] = nil end
+                end
             end
         end
     end

@@ -118,15 +118,50 @@ interoga:SetScript("OnEvent", function(_, event, name)
     C_Timer.After(3, function() pcall(SinInteroga) end)
 end)
 
+-- UnrealWorld en lugar de OpenMap (22-12, suyo: «cambiamos el open map por el UnrealWorld»). Con UnrealWorld
+-- cargado, UNA vez por cuenta (si luego alguien lo vuelve a encender, se respeta):
+--   · OpenMap se apaga en todos los personajes (los dos cambian el mismo mapa; no se borra);
+--   · fuera lo repetido de EllesmereUI: marcadores de viaje, zonas sin explorar y coordenadas.
+-- Sin UnrealWorld no se toca nada. Va en su ADDON_LOADED: EllesmereUI lee sus ajustes en PLAYER_LOGIN.
+StaticPopupDialogs = StaticPopupDialogs or {}
+StaticPopupDialogs["ELPINGORUI_MAPA_NUEVO"] = {
+    text = "ElpingorUI: el mapa ahora es UnrealWorld y OpenMap queda apagado.\nRecarga una vez para terminar.",
+    button1 = "Recargar", button2 = "Luego",
+    OnAccept = function() ReloadUI() end,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+}
+local function MapaUnrealWorld()
+    ElpingorUIDB = ElpingorUIDB or {}
+    if ElpingorUIDB.mapaUnrealWorld1 then return end
+    ElpingorUIDB.mapaUnrealWorld1 = true
+    local db = EllesmereUIDB
+    if type(db) == "table" then
+        db.mapCoords = false
+        for _, k in ipairs({ "mapTravel", "worldMapReveal" }) do
+            if type(db[k]) == "table" then db[k].enabled = false end
+        end
+    end
+    local _, _, _, _, motivo = C_AddOns.GetAddOnInfo("OpenMap")
+    if motivo ~= "MISSING" then C_AddOns.DisableAddOn("OpenMap") end
+    if C_AddOns.IsAddOnLoaded("OpenMap") then
+        C_Timer.After(5, function() StaticPopup_Show("ELPINGORUI_MAPA_NUEVO") end)
+    end
+end
+local uw = CreateFrame("Frame")
+uw:RegisterEvent("ADDON_LOADED")
+uw:SetScript("OnEvent", function(_, _, name)
+    if name == "UnrealWorld" then pcall(MapaUnrealWorld) end
+end)
+
 -- Sin OpenMap (21-11: daba un tirón cada vez que se abría el mapa, 510 MB de texturas): las funciones de
 -- mapa de EllesmereUI que se dejaron apagadas por él se encienden UNA vez (coordenadas, ver zonas sin
--- explorar, marcadores de viaje y desvanecer el mapa al moverse). Con OpenMap activo no se toca nada.
+-- explorar, marcadores de viaje y desvanecer el mapa al moverse). Con OpenMap o UnrealWorld activo no se toca nada.
 local mapa = CreateFrame("Frame")
 mapa:RegisterEvent("PLAYER_LOGIN")
 mapa:SetScript("OnEvent", function()
     local db = EllesmereUIDB
     if type(db) ~= "table" or not (ElpingorUIDB and ElpingorUIDB.instalado) then return end
-    if ElpingorUIDB.mapaSinOpenMap1 or C_AddOns.IsAddOnLoaded("OpenMap") then return end
+    if ElpingorUIDB.mapaSinOpenMap1 or C_AddOns.IsAddOnLoaded("OpenMap") or C_AddOns.IsAddOnLoaded("UnrealWorld") then return end
     db.mapCoords = true
     for _, k in ipairs({ "worldMapReveal", "mapTravel", "worldMapFade" }) do
         if type(db[k]) ~= "table" then db[k] = {} end

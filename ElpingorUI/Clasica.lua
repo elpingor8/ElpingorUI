@@ -92,7 +92,7 @@ local function Mapa()
     ElpingorUIDB = ElpingorUIDB or {}
     if ElpingorUIDB.mapa30 or type(EllesmereUIDB) ~= "table" then return false end
     ElpingorUIDB.mapa30 = true
-    if C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Leatrix_Maps") then return false end
+    if C_AddOns.IsAddOnLoaded and (C_AddOns.IsAddOnLoaded("Leatrix_Maps") or C_AddOns.IsAddOnLoaded("UnrealWorld")) then return false end
     EllesmereUIDB.worldMapReveal = EllesmereUIDB.worldMapReveal or {}
     if EllesmereUIDB.worldMapReveal.enabled == true then return false end
     EllesmereUIDB.worldMapReveal.enabled = true
