@@ -915,6 +915,21 @@ local function AjustesFijos()
             -- una fila) y se metían en el medidor. Ahora solo los del jugador, al ancho de la vida (marco de 170):
             -- filas de 6 de 27 (6×27 + 5 = 167) que bajan las que hagan falta (hasta 30). Bufos: en banda no se
             -- veían todos con 12; ahora hasta 32, filas de 7 de 23 (7×23 + 6 = 167) que suben.
+            -- 23-12 (al amigo le seguía saliendo la fila larga con la 2.33): quien reinstaló con la 2.31 recuperó los
+            -- valores viejos del paquete, pero las marcas L17 y L18 seguían puestas y ya no se aplicaban. Una vez por
+            -- perfil: si todo sigue como lo traía ese paquete, se quitan. Lo que alguien haya cambiado se respeta.
+            if not ElpingorUIDB.revisionVideo["L19:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L19:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                local t = type(uf) == "table" and uf.target
+                if type(t) == "table" and not t.onlyPlayerDebuffs and not t.debuffMaxPerRow and t.debuffSize == 30 then
+                    ElpingorUIDB.revisionVideo["L17:" .. tostring(nombre)] = nil
+                end
+                local p = type(uf) == "table" and uf.player
+                if type(p) == "table" and p.buffSpells == nil and p.buffHasDuration == true then
+                    ElpingorUIDB.revisionVideo["L18:" .. tostring(nombre)] = nil
+                end
+            end
             if not ElpingorUIDB.revisionVideo["L17:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
                 ElpingorUIDB.revisionVideo["L17:" .. tostring(nombre)] = true
                 local uf = prof.addons.EllesmereUIUnitFrames
@@ -1240,6 +1255,10 @@ local function Instalar(pantalla, opc)
                     applyUIScale = true, autoAssignSpecs = true, cleanSlate = true,
                 })
                 if not ok then fallos[#fallos + 1] = e.name .. " (" .. tostring(err) .. ")" end
+                -- 23-12: es un perfil nuevo: sus ajustes de «una vez» se vuelven a poner (si no, reinstalar los perdía)
+                for clave in pairs(ElpingorUIDB.revisionVideo or {}) do
+                    if clave:match("^%w+:(.*)$") == e.name then ElpingorUIDB.revisionVideo[clave] = nil end
+                end
                 -- 22-12: el perfil recién importado hereda las escondidas del que estaba activo: se vacían al recargar
                 for clave in pairs(ElpingorUIDB.cdmEscondidas or {}) do
                     if clave:sub(1, #e.name + 1) == e.name .. ":" then ElpingorUIDB.cdmEscondidas[clave] = nil end
