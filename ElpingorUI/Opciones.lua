@@ -123,7 +123,8 @@ end)
 --   · OpenMap se apaga en todos los personajes (los dos cambian el mismo mapa; no se borra);
 --   · fuera lo repetido de EllesmereUI: marcadores de viaje, zonas sin explorar y coordenadas.
 -- Sin UnrealWorld no se toca nada. Va en su ADDON_LOADED: EllesmereUI lee sus ajustes en PLAYER_LOGIN.
-StaticPopupDialogs = StaticPopupDialogs or {}
+-- 23-12: aquí nunca «StaticPopupDialogs = ...»: reasignar una global de Blizzard hace que el juego culpe a
+-- ElpingorUI y bloquee funciones protegidas (Esc y las barras de acción). Solo se añade la entrada.
 StaticPopupDialogs["ELPINGORUI_MAPA_NUEVO"] = {
     text = "ElpingorUI: el mapa ahora es UnrealWorld y OpenMap queda apagado.\nRecarga una vez para terminar.",
     button1 = "Recargar", button2 = "Luego",
