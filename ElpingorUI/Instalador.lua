@@ -980,6 +980,38 @@ local function AjustesFijos()
                     end
                 end
             end
+            -- 25-12 (captura suya: los bufos cortados por el borde de arriba): la barra se coloca por su centro, y al
+            -- pasar de 2 a 4 filas (L18) creció también hacia arriba y se salía 9 puntos. Quien instaló con la altura
+            -- de antes (473) pasa a la de la base (443). Solo si se sale (media pantalla 540 - media barra 76 = 464).
+            if not ElpingorUIDB.revisionVideo["L20:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L20:" .. tostring(nombre)] = true
+                local uf = prof.addons.EllesmereUIUnitFrames
+                local pab = type(uf) == "table" and uf.playerAuraBars
+                local db = type(pab) == "table" and pab.defaultBuffs
+                local pos = type(pab) == "table" and pab.buffsPos
+                if type(db) == "table" and db.maxRows == 4 and type(pos) == "table" and pos.point == "CENTER"
+                    and (pos.relPoint or "CENTER") == "CENTER" and type(pos.y) == "number" and pos.y > 464 then
+                    pos.y = 443
+                end
+            end
+            -- 25-12 (revisión): en 16:10 y 21:9 el paquete movía el minimapa pero no los bufos: en 16:10 quedaban
+            -- 71 puntos metidos debajo del minimapa y en 21:9 a 354 de él. Se mueven lo mismo que el minimapa, solo si
+            -- los dos siguen donde los puso el paquete (bufos en x 507, minimapa en 839,5 + la diferencia).
+            if not ElpingorUIDB.revisionVideo["L21:" .. tostring(nombre)] and tostring(nombre):find("^ElpingorUI ") then
+                ElpingorUIDB.revisionVideo["L21:" .. tostring(nombre)] = true
+                local inst = ElpingorUIDB.instalado
+                local dx = type(inst) == "table" and ({ ["21-9"] = 330, ["16-10"] = -96 })[inst.pantalla or ""]
+                local uf, mm = prof.addons.EllesmereUIUnitFrames, prof.addons.EllesmereUIMinimap
+                local pab = type(uf) == "table" and uf.playerAuraBars
+                local pos = type(pab) == "table" and pab.buffsPos
+                local mpos = type(mm) == "table" and type(mm.minimap) == "table" and mm.minimap.position
+                if dx and type(pos) == "table" and pos.point == "CENTER" and (pos.relPoint or "CENTER") == "CENTER"
+                    and type(pos.x) == "number" and math.abs(pos.x - 507) < 1
+                    and type(mpos) == "table" and mpos.point == "CENTER" and type(mpos.x) == "number"
+                    and math.abs(mpos.x - (839.5 + dx)) < 1 then
+                    pos.x = pos.x + dx
+                end
+            end
         end
     end
     -- ProcDoc necesita el Cooldown Manager del juego encendido; se queda funcionando pero invisible.
